@@ -72,8 +72,28 @@ pre#noteList{white-space:pre-wrap;background:#faf9f5;border:1px solid var(--line
 .tips ul{margin:6px 0 0;padding-inline-start:20px}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 [hidden]{display:none!important}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:6px;min-height:44px}
+.topbar .acct-email{color:var(--muted);font-size:14px;word-break:break-all}
+dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px;width:calc(100% - 32px);font:inherit;color:var(--ink);background:#fff}
+dialog::backdrop{background:rgba(20,18,30,.45)}
+dialog h3{margin:0 0 12px;font-size:20px}
+.fld{display:block;margin:0 0 12px;font-size:14px;color:var(--muted)}
+.fld input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:#fff;border:1px solid #cfcabf;border-radius:10px;padding:10px 12px;min-height:44px}
+.fld input:focus-visible{outline:3px solid #b9b0ff;outline-offset:2px}
+.dlg-err{color:#b3261e;font-size:14px;min-height:20px;margin:0 0 8px}
+.dlg-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+.linkbtn{font:inherit;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
+#toast{position:fixed;bottom:18px;left:16px;right:16px;margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#1f1d24;color:#fff;padding:12px 16px;border-radius:12px;text-align:center;z-index:50}
+.saved{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.saved:first-child{border-top:0}
+.saved .t{font-weight:500;flex:1 1 200px;word-break:break-word}
+.saved .m{color:var(--muted);font-size:13px}
+.tbl{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
+.tbl th{color:var(--muted);font-weight:500;background:#faf9f5}
 @media print{
   body{background:#fff}
+  .topbar,#mine,#admin,#toast,dialog,
   .hero,.card:not(#result),.controls,.actions,details,.tips,footer,.no-print{display:none!important}
   #result{border:0;box-shadow:none;padding:0}
   #scoreWrap{overflow:visible;border:0}
@@ -83,6 +103,13 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 </head>
 <body>
 <div class="wrap">
+
+<div class="topbar no-print" id="topbar" hidden>
+  <span class="acct-email" id="acctInfo"></span>
+  <button class="btn" id="btnMine" type="button" hidden>האזור האישי</button>
+  <button class="btn" id="btnAuth" type="button">התחברות / הרשמה</button>
+  <button class="btn" id="btnOut" type="button" hidden>התנתקות</button>
+</div>
 
 <header class="hero">
   <div class="logo" aria-hidden="true">♪</div>
@@ -157,6 +184,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
     <button class="btn" id="play" type="button">▶ השמעת התווים</button>
     <button class="btn" id="stop" type="button" hidden>■ עצירה</button>
     <span class="sep" aria-hidden="true"></span>
+    <button class="btn" id="save" type="button" hidden>💾 שמירה באזור האישי</button>
     <button class="btn dl" id="dlMidi" type="button">הורדת MIDI</button>
     <button class="btn dl" id="dlXml" type="button">הורדת MusicXML</button>
     <button class="btn dl" id="dlPng" type="button">הורדת תמונה (PNG)</button>
@@ -182,10 +210,44 @@ footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
   </div>
 </section>
 
+<section class="card" id="mine" hidden>
+  <h2>האזור האישי</h2>
+  <p class="hint" id="mineHello" style="margin-top:0"></p>
+  <div id="mineList"></div>
+</section>
+
+<section class="card" id="admin" hidden>
+  <h2>סטטיסטיקות שימוש (למנהל האתר בלבד)</h2>
+  <div class="summary" id="adminTotals"></div>
+  <div style="overflow-x:auto"><table class="tbl" id="adminTbl"></table></div>
+  <p class="hint">התאריכים לפי שעון ישראל. "מבקרים" נספרים לפי דפדפן, כך שאותו אדם בכמה מכשירים נספר כמה פעמים.</p>
+</section>
+
 <footer>התמלול אוטומטי ומשוער. כדאי לעבור על התוצאה ולתקן ידנית לפי הצורך.</footer>
 </div>
 
+<dialog id="authDlg" aria-labelledby="authTitle">
+  <form id="authForm" method="dialog" novalidate>
+    <h3 id="authTitle">התחברות</h3>
+    <label class="fld" id="fldEmail">אימייל
+      <input type="email" id="authEmail" autocomplete="email" dir="ltr" required>
+    </label>
+    <label class="fld" id="fldPass">סיסמה
+      <input type="password" id="authPass" autocomplete="current-password" dir="ltr" minlength="6" required>
+    </label>
+    <p class="dlg-err" id="authErr" role="alert"></p>
+    <button class="btn primary" id="authSubmit" type="submit" style="margin-top:0">התחברות</button>
+    <div class="dlg-row">
+      <button class="linkbtn" id="authSwitch" type="button"></button>
+      <button class="linkbtn" id="authForgot" type="button">שכחתי סיסמה</button>
+      <button class="linkbtn" id="authClose" type="button">סגירה</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.2/vexflow-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ==== CORE START ======================================================
 const MAX_SEC = 300;
@@ -584,6 +646,8 @@ const el={
 const state={file:null, url:null, notes:null, bpm:100, ts:{num:4,den:4}, flats:false, solfege:false,
   events:[], measures:[], clef:'treble', inst:INSTRUMENTS.piano, svgSize:null, base:'notes'};
 let playCtx=null, playTimer=null;
+const hooks={};
+function emit(n,d){ (hooks[n]||[]).forEach(f=>{ try{ f(d); }catch(e){ console.error(e); } }); }
 
 /* --- בחירת כלי --- */
 (function fillInstruments(){
@@ -641,7 +705,7 @@ el.go.addEventListener('click',async()=>{
     const mono=new Float32Array(len), nc=audio.numberOfChannels;
     for(let c=0;c<nc;c++){ const d=audio.getChannelData(c); for(let i=0;i<len;i++) mono[i]+=d[i]/nc; }
     const inst=INSTRUMENTS[el.inst.value];
-    state.inst=inst;
+    state.inst=inst; state.instKey=el.inst.value;
     setProgress(0.02,'מזהה צלילים...');
     const res=await analyzeSignal(mono,sr,inst,{gate:+el.gate.value,minNoteMs:+el.minNote.value},
       p=>setProgress(0.02+p*0.96,'מזהה צלילים... '+Math.round(p*100)+'%'));
@@ -656,6 +720,7 @@ el.go.addEventListener('click',async()=>{
     el.result.hidden=false;
     rebuild();
     el.result.scrollIntoView({behavior:'smooth',block:'start'});
+    emit('transcribe',{instrument:state.instKey,seconds:Math.round(len/sr),notes:state.notes.length});
     if(audio.length>len) showMessage('הקובץ ארוך מ-5 דקות, ולכן תומללו רק 5 הדקות הראשונות.');
   }catch(err){
     console.error(err);
@@ -836,14 +901,17 @@ function saveBlob(name,blob){
 function opts(){ return {inst:state.inst,clef:state.clef,bpm:state.bpm,ts:state.ts,flats:state.flats,solfege:state.solfege,title:state.base}; }
 $('#dlMidi').addEventListener('click',()=>{
   if(!state.events.length) return;
+  emit('download',{format:'midi'});
   saveBlob(state.base+'-notes.mid',new Blob([buildMidi(state.events,state.bpm,state.ts,state.inst.prog)],{type:'audio/midi'}));
 });
 $('#dlXml').addEventListener('click',()=>{
   if(!state.measures.length) return;
+  emit('download',{format:'musicxml'});
   saveBlob(state.base+'-notes.musicxml',new Blob([buildMusicXml(state.measures,opts())],{type:'application/vnd.recordare.musicxml+xml'}));
 });
 $('#dlTxt').addEventListener('click',()=>{
   if(!state.measures.length) return;
+  emit('download',{format:'txt'});
   saveBlob(state.base+'-notes.txt',new Blob(['\ufeff'+buildText(state.measures,opts())],{type:'text/plain;charset=utf-8'}));
 });
 $('#dlPng').addEventListener('click',()=>{
@@ -859,12 +927,239 @@ $('#dlPng').addEventListener('click',()=>{
     const sc=2, c=document.createElement('canvas'); c.width=w*sc; c.height=h*sc;
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
     g.drawImage(img,0,0,c.width,c.height);
-    c.toBlob(b=>{ if(b) saveBlob(state.base+'-notes.png',b); },'image/png');
+    c.toBlob(b=>{ if(b){ emit('download',{format:'png'}); saveBlob(state.base+'-notes.png',b); } },'image/png');
   };
   img.onerror=()=>alert('לא הצלחתי ליצור תמונה. נסו להשתמש ב"הדפסה / PDF".');
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
 });
-$('#dlPdf').addEventListener('click',()=>window.print());
+$('#dlPdf').addEventListener('click',()=>{ emit('download',{format:'pdf'}); window.print(); });
+
+/* --- טעינת תמלול שמור מהאזור האישי --- */
+function loadSaved(rec){
+  stopPlay(); hideMessage();
+  const key=INSTRUMENTS[rec.instrument]?rec.instrument:'generic';
+  el.inst.value=key; state.inst=INSTRUMENTS[key]; state.instKey=key; updateHint();
+  state.notes=rec.notes;
+  state.base=(rec.title||'notes').replace(/[^\w֐-׿.-]+/g,'_');
+  el.bpm.value=rec.bpm;
+  el.ts.value=rec.ts; if(el.ts.value!==rec.ts) el.ts.value='4/4';
+  el.acc.value=rec.flats?'flat':'sharp';
+  el.names.value=rec.solfege?'solfege':'latin';
+  el.result.hidden=false;
+  rebuild();
+  el.result.scrollIntoView({behavior:'smooth',block:'start'});
+}
+window.App={state:state,loadSaved:loadSaved,on:function(n,f){ (hooks[n]=hooks[n]||[]).push(f); }};
+})();
+</script>
+
+<script>
+// ======================================================================
+//  חשבונות, אזור אישי ומעקב שימוש (Supabase)
+//  ממלאים את שני הערכים הבאים (Supabase ← Project Settings ← API).
+//  מפתח ה-anon נועד להיות גלוי באתר. ההגנה על הנתונים נעשית בהרשאות ב-SQL.
+// ======================================================================
+(function(){
+'use strict';
+const SUPABASE_URL='PASTE_SUPABASE_URL_HERE';
+const SUPABASE_ANON_KEY='PASTE_SUPABASE_ANON_KEY_HERE';
+
+if(!window.supabase || /PASTE_/.test(SUPABASE_URL+SUPABASE_ANON_KEY)) return;   // בלי הגדרה האתר עובד כרגיל, בלי חשבונות
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=s=>document.querySelector(s);
+const App=window.App;
+
+/* --- מעקב שימוש אנונימי --- */
+function visitorId(){
+  try{
+    let v=localStorage.getItem('vid');
+    if(!v){ v=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():(String(Math.random()).slice(2)+Date.now()); localStorage.setItem('vid',v); }
+    return v;
+  }catch(e){ return 'tmp-'+Math.random().toString(36).slice(2); }
+}
+const VID=visitorId();
+function log(event,instrument,detail){
+  sb.from('usage_events').insert({visitor_id:VID,event:event,instrument:instrument||null,detail:detail||null})
+    .then(r=>{ if(r.error) console.warn('log:',r.error.message); });
+}
+try{ if(!sessionStorage.getItem('visited')){ sessionStorage.setItem('visited','1'); log('visit'); } }catch(e){ log('visit'); }
+App.on('transcribe',d=>log('transcribe',d.instrument,{seconds:d.seconds,notes:d.notes}));
+App.on('download',d=>log('download',App.state.instKey,{format:d.format}));
+
+/* --- הודעה קצרה --- */
+let toastT;
+function toast(t){ const e=$('#toast'); e.textContent=t; e.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ e.hidden=true; },3500); }
+
+/* --- חלון התחברות --- */
+const dlg=$('#authDlg'); let mode='login', user=null, pendingSave=false;
+const T={login:'התחברות',signup:'הרשמה',forgot:'איפוס סיסמה',recover:'בחירת סיסמה חדשה'};
+function renderDlg(){
+  $('#authTitle').textContent=T[mode];
+  $('#fldEmail').hidden=(mode==='recover');
+  $('#fldPass').hidden=(mode==='forgot');
+  $('#authPass').autocomplete=(mode==='login')?'current-password':'new-password';
+  $('#fldPass').firstChild.textContent=(mode==='recover')?'סיסמה חדשה':'סיסמה';
+  $('#authSubmit').textContent=mode==='login'?'התחברות':mode==='signup'?'יצירת חשבון':mode==='forgot'?'שלחו לי קישור לאיפוס':'שמירת סיסמה';
+  const sw=$('#authSwitch');
+  sw.hidden=(mode==='recover'); sw.textContent=mode==='signup'?'כבר יש לי חשבון':'אין לי חשבון, להרשמה';
+  $('#authForgot').hidden=(mode!=='login');
+  $('#authErr').textContent='';
+}
+function openDlg(m){ mode=m||'login'; renderDlg(); if(!dlg.open) dlg.showModal(); }
+$('#authSwitch').addEventListener('click',()=>{ mode=(mode==='signup')?'login':'signup'; renderDlg(); });
+$('#authForgot').addEventListener('click',()=>{ mode='forgot'; renderDlg(); });
+$('#authClose').addEventListener('click',()=>{ pendingSave=false; dlg.close(); });
+dlg.addEventListener('click',e=>{ if(e.target===dlg){ pendingSave=false; dlg.close(); } });
+
+function heErr(e){
+  const m=(e&&e.message)||'';
+  if(/Invalid login/i.test(m)) return 'אימייל או סיסמה שגויים.';
+  if(/not confirmed/i.test(m)) return 'צריך לאשר את האימייל. בדקו את תיבת הדואר (וגם את הספאם).';
+  if(/already registered/i.test(m)) return 'כתובת האימייל הזאת כבר רשומה. נסו להתחבר.';
+  if(/at least 6/i.test(m)) return 'הסיסמה חייבת להכיל לפחות 6 תווים.';
+  if(/valid email|invalid format|Unable to validate email/i.test(m)) return 'כתובת האימייל לא תקינה.';
+  if(/rate limit|too many|security purposes/i.test(m)) return 'בוצעו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
+  return 'משהו השתבש: '+m;
+}
+
+$('#authForm').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const email=$('#authEmail').value.trim(), pass=$('#authPass').value, err=$('#authErr'), btn=$('#authSubmit');
+  err.textContent='';
+  if(mode!=='recover' && !/^\S+@\S+\.\S+$/.test(email)){ err.textContent='כתובת האימייל לא תקינה.'; return; }
+  if(mode!=='forgot' && pass.length<6){ err.textContent='הסיסמה חייבת להכיל לפחות 6 תווים.'; return; }
+  btn.disabled=true;
+  try{
+    if(mode==='login'){
+      const r=await sb.auth.signInWithPassword({email:email,password:pass});
+      if(r.error) throw r.error;
+      dlg.close(); toast('התחברת בהצלחה');
+    } else if(mode==='signup'){
+      const r=await sb.auth.signUp({email:email,password:pass,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(r.error) throw r.error;
+      if(r.data.user && r.data.user.identities && r.data.user.identities.length===0){ err.textContent='כתובת האימייל הזאת כבר רשומה. נסו להתחבר.'; return; }
+      log('signup');
+      dlg.close();
+      toast(r.data.session?'החשבון נוצר ואתם מחוברים':'שלחנו אליכם אימייל לאישור. אחרי האישור אפשר להתחבר.');
+    } else if(mode==='forgot'){
+      const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(r.error) throw r.error;
+      dlg.close(); toast('אם הכתובת רשומה, נשלח אליה קישור לאיפוס סיסמה.');
+    } else if(mode==='recover'){
+      const r=await sb.auth.updateUser({password:pass});
+      if(r.error) throw r.error;
+      dlg.close(); toast('הסיסמה עודכנה');
+    }
+  }catch(e){ err.textContent=heErr(e); pendingSave=false; }
+  finally{ btn.disabled=false; $('#authPass').value=''; }
+});
+
+/* --- מצב התחברות --- */
+$('#topbar').hidden=false;
+$('#btnAuth').addEventListener('click',()=>openDlg('login'));
+$('#btnOut').addEventListener('click',async()=>{ await sb.auth.signOut(); toast('התנתקת'); });
+$('#btnMine').addEventListener('click',()=>{ $('#mine').scrollIntoView({behavior:'smooth',block:'start'}); });
+
+function renderAuth(){
+  const on=!!user;
+  $('#btnAuth').hidden=on; $('#btnOut').hidden=!on; $('#btnMine').hidden=!on; $('#mine').hidden=!on;
+  $('#save').hidden=false;
+  $('#acctInfo').textContent=on?user.email:'';
+  if(!on){ $('#admin').hidden=true; $('#mineList').textContent=''; }
+}
+renderAuth();
+
+sb.auth.onAuthStateChange((ev,session)=>{
+  const prev=user; user=session?session.user:null;
+  // לא קוראים ל-API בתוך ה-callback עצמו כדי למנוע תקיעות
+  setTimeout(()=>{
+    renderAuth();
+    if(ev==='PASSWORD_RECOVERY'){ openDlg('recover'); return; }
+    if(user && (!prev || prev.id!==user.id)){
+      loadMine(); checkAdmin();
+      if(ev==='SIGNED_IN') log('login');
+      if(pendingSave && App.state.notes){ if(dlg.open) dlg.close(); doSave(); }
+    }
+  },0);
+});
+
+/* --- שמירה והצגה של תמלולים --- */
+$('#save').addEventListener('click',()=>{
+  if(!App.state.notes){ toast('אין עדיין תמלול לשמור'); return; }
+  if(!user){ pendingSave=true; toast('כדי לשמור צריך להתחבר או להירשם'); openDlg('login'); return; }
+  doSave();
+});
+
+async function doSave(){
+  pendingSave=false;
+  const s=App.state;
+  let title=prompt('שם לתמלול:',(s.base||'').replace(/_/g,' '));
+  if(title===null) return;
+  title=title.trim().slice(0,100)||'ללא שם';
+  const btn=$('#save'); btn.disabled=true;
+  const r=await sb.from('transcriptions').insert({
+    title:title, instrument:s.instKey||'generic', bpm:s.bpm,
+    ts:s.ts.num+'/'+s.ts.den, flats:s.flats, solfege:s.solfege,
+    notes:s.notes.map(n=>({start:+n.start.toFixed(3),end:+n.end.toFixed(3),midi:n.midi}))
+  });
+  btn.disabled=false;
+  if(r.error){ console.error(r.error); toast('השמירה נכשלה. נסו שוב.'); return; }
+  toast('נשמר באזור האישי');
+  loadMine();
+}
+
+async function loadMine(){
+  if(!user) return;
+  const box=$('#mineList');
+  $('#mineHello').textContent='מחוברים כ-'+user.email;
+  const r=await sb.from('transcriptions').select('id,title,instrument,bpm,created_at').order('created_at',{ascending:false}).limit(200);
+  box.textContent='';
+  if(r.error){ box.textContent='לא הצלחנו לטעון את התמלולים השמורים.'; console.error(r.error); return; }
+  if(!r.data.length){ const p=document.createElement('p'); p.className='hint'; p.textContent='עדיין אין תמלולים שמורים. אחרי שתתמללו קובץ, לחצו על "שמירה באזור האישי".'; box.appendChild(p); return; }
+  r.data.forEach(row=>{
+    const d=document.createElement('div'); d.className='saved';
+    const t=document.createElement('div'); t.className='t'; t.textContent=row.title;
+    const m=document.createElement('div'); m.className='m';
+    const inst=(typeof INSTRUMENTS!=='undefined'&&INSTRUMENTS[row.instrument])?INSTRUMENTS[row.instrument].name:row.instrument;
+    m.textContent=inst+' · '+row.bpm+' BPM · '+new Date(row.created_at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'});
+    const open=document.createElement('button'); open.className='btn dl'; open.type='button'; open.textContent='פתיחה';
+    open.addEventListener('click',async()=>{
+      open.disabled=true;
+      const f=await sb.from('transcriptions').select('*').eq('id',row.id).single();
+      open.disabled=false;
+      if(f.error){ toast('לא הצלחנו לפתוח את התמלול'); return; }
+      App.loadSaved(f.data);
+    });
+    const del=document.createElement('button'); del.className='btn'; del.type='button'; del.textContent='מחיקה';
+    del.addEventListener('click',async()=>{
+      if(!confirm('למחוק את "'+row.title+'"?')) return;
+      const x=await sb.from('transcriptions').delete().eq('id',row.id);
+      if(x.error){ toast('המחיקה נכשלה'); return; }
+      loadMine();
+    });
+    d.append(t,m,open,del); box.appendChild(d);
+  });
+}
+
+/* --- סטטיסטיקות (מוצגות רק אם האימייל רשום בטבלת admins) --- */
+async function checkAdmin(){
+  const r=await sb.rpc('admin_stats',{days:30});
+  if(r.error||!r.data){ $('#admin').hidden=true; return; }
+  const s=r.data, tot=$('#adminTotals'); tot.textContent='';
+  [['מבקרים בסך הכול',s.total_visitors],['משתמשים רשומים',s.total_users],['תמלולים שבוצעו',s.total_transcriptions]].forEach(a=>{
+    const c=document.createElement('span'); c.className='chip'; c.textContent=a[0]+': '+a[1]; tot.appendChild(c);
+  });
+  const tb=$('#adminTbl'); tb.textContent='';
+  const head=tb.createTHead().insertRow();
+  ['תאריך','מבקרים','תמלולים','הורדות','נרשמו'].forEach(h=>{ const th=document.createElement('th'); th.textContent=h; head.appendChild(th); });
+  const body=tb.createTBody();
+  (s.days||[]).forEach(d=>{
+    const row=body.insertRow();
+    const p=d.day.split('-');
+    [p[2]+'/'+p[1]+'/'+p[0],d.visitors,d.transcriptions,d.downloads,d.new_users].forEach(v=>{ row.insertCell().textContent=v; });
+  });
+  $('#admin').hidden=false;
+}
 })();
 </script>
 </body>
