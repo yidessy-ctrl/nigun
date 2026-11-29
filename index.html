@@ -296,6 +296,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
 </section>
 
 <section id="authView" class="card narrow" hidden>
+  <p class="muted" style="margin-top:0;text-align:center">כדי להשתמש באתר צריך להתחבר או להירשם.</p>
   <div class="tabs" role="tablist">
     <button id="tabLogin" type="button" role="tab" aria-selected="true">התחברות</button>
     <button id="tabSignup" type="button" role="tab" aria-selected="false">הרשמה</button>
@@ -1365,8 +1366,9 @@ function heErr(e){
 
 /* --- ניווט בין המסכים --- */
 const VIEWS=['transcribeView','authView','resetView','accountView','adminView'];
-let currentView='transcribeView', user=null, isAdmin=false, pendingSave=false, recovering=false, prevView='transcribeView';
+let currentView='authView', user=null, isAdmin=false, pendingSave=false, recovering=/type=recovery/.test(location.hash), prevView='authView';
 function showView(id){
+  if(!user && id!=='authView' && id!=='resetView') id='authView';
   if(id!=='resetView') prevView=id;
   currentView=id;
   VIEWS.forEach(v=>{ $('#'+v).hidden=(v!==id); });
@@ -1376,8 +1378,7 @@ function showView(id){
   if(id==='adminView') checkAdmin();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
-$('#nav').hidden=false;
-showView('transcribeView');
+VIEWS.forEach(v=>{ $('#'+v).hidden=true; });   // חובה להתחבר: לא מציגים כלום עד שנבדק אם יש משתמש מחובר
 
 /* --- התחברות והרשמה --- */
 let mode='login';
@@ -1432,7 +1433,7 @@ $('#resetForm').addEventListener('submit',async e=>{
   if(r.error){ say($('#resetMsg'),heErr(r.error),'error'); return; }
   recovering=false; $('#resetForm').reset();
   toast('הסיסמה עודכנה');
-  showView(user?'accountView':'transcribeView');
+  showView('transcribeView');
 });
 
 /* --- התנתקות --- */
@@ -1441,12 +1442,11 @@ $('#logoutBtn').addEventListener('click',async()=>{ await sb.auth.signOut(); toa
 /* --- מצב התחברות --- */
 function renderAuth(){
   const on=!!user;
-  $('#navAuth').hidden=on; $('#navAcc').hidden=!on; $('#navAdmin').hidden=!(on&&isAdmin);
+  $('#nav').hidden=!on; $('#navAuth').hidden=true; $('#navAcc').hidden=!on; $('#navAdmin').hidden=!(on&&isAdmin);
   $('#logoutBtn').hidden=!on;
   $('#save').hidden=false;
-  if(!on && (currentView==='accountView'||currentView==='adminView')) showView('transcribeView');
+  if(!on && currentView!=='authView' && !recovering) showView('authView');
 }
-renderAuth();
 
 sb.auth.onAuthStateChange((ev,session)=>{
   const prev=user; user=session?session.user:null;
@@ -1455,15 +1455,14 @@ sb.auth.onAuthStateChange((ev,session)=>{
     if(!user) isAdmin=false;
     renderAuth();
     if(ev==='PASSWORD_RECOVERY'){ recovering=true; showView('resetView'); return; }
-    if(user && (!prev || prev.id!==user.id)){
+    if(!user){ if(!recovering) showView('authView'); return; }
+    if(!prev || prev.id!==user.id){
       await checkAdmin(true);
-      if(ev==='SIGNED_IN'){
-        log('login');
-        if(pendingSave && App.state.notes){ showView('transcribeView'); doSave(); }
-        else if(currentView==='authView') showView('accountView');
-      }
+      if(ev==='SIGNED_IN') log('login');
+      if(recovering){ showView('resetView'); return; }
+      if(pendingSave && App.state.notes){ showView('transcribeView'); doSave(); }
+      else if(currentView==='authView' || ev==='INITIAL_SESSION') showView('transcribeView');
     }
-    if(!user && prev && currentView!=='transcribeView') showView('transcribeView');
   },0);
 });
 
