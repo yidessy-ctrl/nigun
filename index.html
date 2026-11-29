@@ -1350,7 +1350,11 @@ async function checkAdmin(quiet){
     const l=document.createElement('div'); l.className='meta'; l.textContent=a[0];
     c.append(n,l); tot.appendChild(c);
   });
-  fillTable($('#adminTbl'),['תאריך','מבקרים','תמלולים','הורדות','נרשמו'],(s.days||[]).map(d=>{
+  // מציגים רק מהיום הראשון שבו הייתה פעילות (בלי שורות ריקות מלפני שהאתר נפתח)
+  let dd=(s.days||[]).slice(), lastActive=-1;
+  dd.forEach((d,i)=>{ if(d.visitors||d.transcriptions||d.downloads||d.new_users) lastActive=i; });
+  dd=dd.slice(0,Math.max(lastActive+1,1));
+  fillTable($('#adminTbl'),['תאריך','מבקרים','תמלולים','הורדות','נרשמו'],dd.map(d=>{
     const p=d.day.split('-'); return [p[2]+'/'+p[1]+'/'+p[0],d.visitors,d.transcriptions,d.downloads,d.new_users];
   }));
   const x=ex.data||{instruments:[],recent:[]};
