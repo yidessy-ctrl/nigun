@@ -138,6 +138,11 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
 .stat .l{font-size:1.05rem;color:var(--text)}
 .stat .n{font-size:2.3rem;font-weight:700;font-family:"Frank Ruhl Libre",serif;color:var(--ink);line-height:1.2}
 .scrollx{overflow-x:auto}
+.dtc{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:10px 0}
+.dtc .nm{flex:0 0 150px;font-weight:600}
+.dtc .bar2{flex:1 1 120px;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.dtc .bar2 i{display:block;height:100%;background:var(--ink)}
+.dtc .pc{flex:0 0 44px;text-align:end;color:var(--muted)}
 .tbl{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
 .tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
 .tbl th{color:var(--head);font-weight:600}
@@ -212,12 +217,21 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
     </div>
   </details>
 
-  <button class="btn primary" id="go" disabled>תמלל לתווים</button>
+  <div class="inline" style="margin-top:10px">
+    <button class="btn primary" id="go" disabled style="margin-top:0">תמלל לתווים</button>
+    <button class="btn" id="detect" type="button" disabled>🔎 זיהוי כלים בהקלטה</button>
+  </div>
   <div class="progress" id="progress" hidden>
     <div class="bar"><i id="barFill"></i></div>
     <span id="progText"></span>
   </div>
   <p class="msg" id="msg" hidden></p>
+
+  <div id="detectOut" hidden>
+    <h3 class="sub">הכלים שזוהו בהקלטה</h3>
+    <div id="detectList"></div>
+    <p class="hint" id="detectNote"></p>
+  </div>
 </section>
 
 <section class="card" id="result" hidden>
@@ -817,7 +831,8 @@ const el={
   progText:$('#progText'), msg:$('#msg'), result:$('#result'), summary:$('#summary'),
   bpm:$('#bpm'), autoBpm:$('#autoBpm'), ts:$('#ts'), acc:$('#acc'), names:$('#names'),
   play:$('#play'), stop:$('#stop'), score:$('#score'), wrap:$('#scoreWrap'), list:$('#noteList'),
-  gate:$('#gate'), gateVal:$('#gateVal'), minNote:$('#minNote'), clefSel:$('#clefSel')
+  gate:$('#gate'), gateVal:$('#gateVal'), minNote:$('#minNote'), clefSel:$('#clefSel'),
+  detect:$('#detect'), detectOut:$('#detectOut'), detectList:$('#detectList'), detectNote:$('#detectNote')
 };
 const state={file:null, url:null, notes:null, bpm:100, ts:{num:4,den:4}, flats:false, solfege:false,
   events:[], measures:[], clef:'treble', inst:INSTRUMENTS.piano, svgSize:null, base:'notes'};
@@ -853,7 +868,7 @@ function setFile(f){
   state.file=f; state.url=URL.createObjectURL(f);
   state.base=(f.name.replace(/\.[^.]+$/,'')||'notes').replace(/[^\w\u0590-\u05FF.-]+/g,'_');
   el.fname.textContent=f.name+' ('+(f.size/1048576).toFixed(1)+' MB)';
-  el.player.src=state.url; el.info.hidden=false; el.go.disabled=false;
+  el.player.src=state.url; el.info.hidden=false; el.go.disabled=false; el.detect.disabled=false; el.detectOut.hidden=true;
   hideMessage();
 }
 el.file.addEventListener('change',()=>setFile(el.file.files[0]));
@@ -903,6 +918,101 @@ el.go.addEventListener('click',async()=>{
     showMessage('לא הצלחתי לקרוא את הקובץ. נסו פורמט אחר, כמו MP3 או WAV.');
   }finally{
     el.go.disabled=false; el.prog.hidden=true;
+  }
+});
+
+/* --- זיהוי כלים בהקלטה (מודל YAMNet של גוגל, רץ בדפדפן דרך MediaPipe) --- */
+// שם הקטגוריה במודל  ←  [שם בעברית, מפתח הכלי בתמלול או null]
+const YAM={
+  'Piano':['פסנתר','piano'], 'Electric piano':['פסנתר חשמלי','piano'], 'Organ':['עוגב',null], 'Synthesizer':['סינתסייזר',null], 'Harpsichord':['צ׳מבלו',null],
+  'Guitar':['גיטרה','guitar'], 'Acoustic guitar':['גיטרה אקוסטית','guitar'], 'Electric guitar':['גיטרה חשמלית','guitar'], 'Bass guitar':['גיטרת בס','bassguitar'],
+  'Banjo':['בנג׳ו',null], 'Mandolin':['מנדולינה',null], 'Ukulele':['יוקללי',null], 'Harp':['נבל',null], 'Sitar':['סיטאר',null],
+  'Violin, fiddle':['כינור','violin'], 'Cello':['צ׳לו','cello'], 'Double bass':['קונטרבס','doublebass'], 'Bowed string instrument':['כלי קשת',null], 'String section':['מיתרים (קבוצה)',null],
+  'Flute':['חליל צד','flute'], 'Clarinet':['קלרינט','clarinet'], 'Saxophone':['סקסופון','altosax'], 'Wind instrument, woodwind instrument':['כלי נשיפה מעץ',null],
+  'Trumpet':['חצוצרה','trumpet'], 'Trombone':['טרומבון','trombone'], 'French horn':['קרן יער','horn'], 'Brass instrument':['כלי נשיפה מפליז',null], 'Shofar':['שופר',null],
+  'Accordion':['אקורדיון',null], 'Harmonica':['מפוחית',null], 'Bagpipes':['חלילית שקים',null],
+  'Drum kit':['תופים',null], 'Drum':['תוף',null], 'Snare drum':['תוף סנר',null], 'Bass drum':['תוף בס',null], 'Cymbal':['מצלתיים',null], 'Hi-hat':['היי-האט',null],
+  'Tambourine':['תוף מרים',null], 'Percussion':['כלי הקשה',null], 'Marimba, xylophone':['מרימבה / קסילופון',null], 'Glockenspiel':['מטלופון',null], 'Vibraphone':['ויברפון',null],
+  'Singing':['שירה','voiceF'], 'Male singing':['שירה (קול גברי)','voiceM'], 'Female singing':['שירה (קול נשי)','voiceF'], 'Choir':['מקהלה',null], 'Humming':['זמזום',null]
+};
+let clfPromise=null;
+function getClassifier(){
+  if(!clfPromise){
+    clfPromise=(async()=>{
+      const V='0.10.0';
+      const mod=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@'+V);
+      const files=await mod.FilesetResolver.forAudioTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@'+V+'/wasm');
+      return mod.AudioClassifier.createFromOptions(files,{
+        baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite'},
+        maxResults:-1
+      });
+    })().catch(e=>{ clfPromise=null; throw e; });
+  }
+  return clfPromise;
+}
+function toMono16k(audio){
+  const sr=audio.sampleRate, len=Math.min(audio.length,Math.floor(sr*MAX_SEC)), nc=audio.numberOfChannels;
+  const mono=new Float32Array(len);
+  for(let c=0;c<nc;c++){ const d=audio.getChannelData(c); for(let i=0;i<len;i++) mono[i]+=d[i]/nc; }
+  const ratio=sr/16000, n=Math.floor(len/ratio), out=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const a=Math.floor(i*ratio), b=Math.max(a+1,Math.min(len,Math.floor((i+1)*ratio)));
+    let s=0; for(let k=a;k<b;k++) s+=mono[k];
+    out[i]=s/(b-a);
+  }
+  return out;
+}
+function showDetected(rows){
+  el.detectList.textContent='';
+  rows.forEach(r=>{
+    const d=document.createElement('div'); d.className='dtc';
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=r.he;
+    const bar=document.createElement('div'); bar.className='bar2'; const i=document.createElement('i'); i.style.width=Math.max(4,Math.round(r.share*100))+'%'; bar.appendChild(i);
+    const pc=document.createElement('span'); pc.className='pc'; pc.textContent=Math.round(r.share*100)+'%';
+    d.append(nm,bar,pc);
+    if(r.key){
+      const b=document.createElement('button'); b.type='button'; b.className='small'; b.textContent='תמללו ככלי הזה';
+      b.addEventListener('click',()=>{
+        el.inst.value=r.key; updateHint(); el.inst.dispatchEvent(new Event('change'));
+        el.go.scrollIntoView({behavior:'smooth',block:'center'});
+      });
+      d.appendChild(b);
+    }
+    el.detectList.appendChild(d);
+  });
+  el.detectOut.hidden=false;
+}
+el.detect.addEventListener('click',async()=>{
+  if(!state.file) return;
+  stopPlay(); hideMessage(); el.detectOut.hidden=true;
+  el.go.disabled=true; el.detect.disabled=true; el.prog.hidden=false; setProgress(0.05,'מפענח את קובץ השמע...');
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+    const ab=await state.file.arrayBuffer();
+    const audio=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
+    try{ ctx.close(); }catch(e){}
+    const mono=toMono16k(audio);
+    setProgress(0.2,'מוריד את מודל הזיהוי (בפעם הראשונה זה לוקח כמה שניות)...');
+    const clf=await getClassifier();
+    setProgress(0.6,'מנתח את ההקלטה...'); await tick();
+    const res=clf.classify(mono,16000), N=res.length||1, hit={};
+    res.forEach(r=>{
+      const cats=((r.classifications&&r.classifications[0])||{}).categories||[];
+      cats.forEach(c=>{ if(YAM[c.categoryName] && c.score>=0.2) hit[c.categoryName]=(hit[c.categoryName]||0)+1; });
+    });
+    const rows=Object.keys(hit).map(k=>({he:YAM[k][0],key:YAM[k][1],share:hit[k]/N})).filter(r=>r.share>=0.1).sort((a,b)=>b.share-a.share).slice(0,8);
+    setProgress(1,'');
+    if(!rows.length){
+      showMessage('לא זוהה כלי בביטחון מספק. אפשר לנסות הקלטה נקייה וארוכה יותר, או לבחור את הכלי ידנית.');
+    } else {
+      showDetected(rows);
+      el.detectNote.textContent='זו הערכה אוטומטית של מודל זיהוי קול. האחוז הוא החלק בהקלטה שבו נשמע הכלי. כלים דומים (למשל גיטרה ופסנתר) עלולים להתבלבל, ועם מוזיקה עמוסה התוצאה פחות מדויקת.';
+    }
+  }catch(err){
+    console.error(err);
+    showMessage('לא הצלחתי להפעיל את זיהוי הכלים. הוא דורש חיבור לאינטרנט להורדת המודל בפעם הראשונה. אפשר עדיין לבחור כלי ידנית ולתמלל.');
+  }finally{
+    el.go.disabled=false; el.detect.disabled=false; el.prog.hidden=true;
   }
 });
 
