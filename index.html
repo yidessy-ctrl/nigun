@@ -3,101 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f6f5b">
 <title>מתמלל תווים מקובץ שמע</title>
 <meta name="description" content="העלו קובץ שמע, בחרו כלי נגינה וקבלו תווים להורדה.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f5f3ee; --card:#ffffff; --ink:#1f1d24; --muted:#6a6772; --line:#e6e2d9;
-  --accent:#4a3ad4; --accent-ink:#ffffff; --accent-soft:#eeebff; --ok:#1c7d47; --warn:#a15c00; --warn-bg:#fff4e0;
-  --radius:16px;
-}
+:root{--text:#23352f;--head:#17503f;--ink:#1f6f5b;--paper:#f2f5ee;--paper2:#e6eee3;--card:#ffffff;--line:#d9e3d6;--gold:#d4b86a;--accent:#8a6b22;--muted:#5f736a;--error:#b04040;--ok:#2f7a54;--tint:#e4efe7;--shadow:rgba(20,70,55,.12);--g1:#16503f;--g2:#1f6f5b;--g3:#2a806a;--b1:#24806a;--b2:#1b6552;--warn:#8a5a00;--warn-bg:#fff4e0;--field:#ffffff;--soft:#f7f9f4}
+body.dark{--text:#e6efe9;--head:#8fd0b9;--ink:#237b65;--paper:#0f1a17;--paper2:#0a1210;--card:#16241f;--line:#264038;--gold:#c9ad6e;--accent:#d9bc6d;--muted:#9db3aa;--error:#ff9b9b;--ok:#7fd8a6;--tint:#1c302a;--shadow:rgba(0,0,0,.45);--g1:#0f3a30;--g2:#17503f;--g3:#1f6a57;--b1:#24806a;--b2:#1b6552;--warn:#f0c987;--warn-bg:#3a2e14;--field:#101c18;--soft:#1b2c26}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:'Heebo',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.55;font-size:16px}
-.wrap{max-width:980px;margin:0 auto;padding:28px 16px 64px}
-.hero{text-align:center;padding:8px 0 22px}
-.logo{width:56px;height:56px;border-radius:16px;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:30px;margin-bottom:10px}
-h1{margin:0 0 6px;font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.3px}
-.hero p{margin:0 auto;max-width:620px;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.card h2{margin:0 0 14px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
-.num{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;font-size:14px;font-weight:700;flex:none}
-select,input[type=number]{font:inherit;color:var(--ink);background:#fff;border:1px solid #cfcabf;border-radius:10px;padding:10px 12px;min-height:44px}
-select{width:100%;max-width:460px}
+html,body{margin:0}
+body{font-family:"Assistant",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--paper) linear-gradient(180deg,var(--paper) 0,var(--paper2) 100%) fixed;color:var(--text);line-height:1.6;min-height:100vh;font-size:17px;transition:background .2s}
+[hidden]{display:none!important}
+
+/* ---- כותרת וניווט (כמו באתר הראשון) ---- */
+header.top{background:radial-gradient(circle at 12% -20%,rgba(255,255,255,.16),transparent 50%),linear-gradient(135deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:3px solid var(--gold);box-shadow:0 4px 18px var(--shadow),inset 0 -1px 0 rgba(255,255,255,.12)}
+header.top h1{margin:0;font-family:"Frank Ruhl Libre",serif;font-size:1.9rem;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+nav button{background:transparent;color:rgba(255,255,255,.78);border:0;border-bottom:2px solid transparent;padding:8px 16px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;transition:color .15s,border-color .15s,background .15s}
+nav button:hover{color:#fff;background:rgba(255,255,255,.07)}
+nav button[aria-current="true"]{color:#fff;border-bottom-color:var(--gold)}
+nav .ic{width:22px;height:22px;flex:none}
+nav .lb{font-size:.95rem;font-weight:600;letter-spacing:.02em}
+.tbtn{background:transparent;color:#fff;border:1px solid rgba(212,184,106,.6);border-radius:10px;padding:6px 12px;font:inherit;cursor:pointer;letter-spacing:.02em;transition:background .15s}
+.tbtn:hover{background:rgba(255,255,255,.08)}
+@media (min-width:721px){
+  nav button{flex-direction:row;gap:6px}
+  nav button + button::before{content:"";position:absolute;inset-inline-start:0;top:22%;bottom:22%;width:1px;background:rgba(255,255,255,.16)}
+}
+@media (max-width:720px){
+  header.top{padding:12px 16px}
+  nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);justify-content:space-around;gap:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 -4px 16px var(--shadow);flex-wrap:nowrap}
+  nav button{color:var(--muted);flex:1;min-width:0;padding:4px 0}
+  nav button:hover{background:transparent;color:var(--text)}
+  nav button[aria-current="true"]{color:var(--accent);border-bottom-color:transparent}
+  nav .ic{width:23px;height:23px}
+  nav .lb{font-size:.74rem;letter-spacing:0}
+  body{padding-bottom:84px}
+}
+
+main{max-width:980px;margin:28px auto 64px;padding:0 16px}
+h2{font-family:"Frank Ruhl Libre",serif;color:var(--head);margin:0 0 14px;font-size:1.7rem;font-weight:700}
+h3{font-family:"Frank Ruhl Libre",serif;color:var(--head);margin:0 0 4px;font-size:1.3rem}
+.sec{margin:28px 0 12px;font-size:1.4rem}
+.sub{font-size:1.1rem;margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:16px;box-shadow:0 1px 2px var(--shadow),0 10px 28px var(--shadow)}
+.card h2{display:flex;align-items:center;gap:10px;font-size:1.45rem}
+.narrow{max-width:460px;margin-inline:auto}
+.num{width:28px;height:28px;border-radius:50%;background:var(--tint);color:var(--ink);display:inline-grid;place-items:center;font-size:14px;font-weight:700;flex:none;font-family:"Assistant",sans-serif}
+.intro{text-align:center;padding:4px 0 20px}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(180deg,var(--b1),var(--b2));color:#fff;display:inline-grid;place-items:center;font-size:30px;margin-bottom:10px;box-shadow:0 2px 6px var(--shadow)}
+.intro p{margin:0 auto;max-width:620px;color:var(--muted)}
+.muted,.meta{color:var(--muted)}
+.email{color:var(--muted);margin:-6px 0 8px;direction:ltr;text-align:right}
+
+/* ---- טפסים ---- */
+label{display:block;font-weight:600;margin:14px 0 4px}
+input,textarea,select{width:100%;padding:10px 12px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--text);box-shadow:inset 0 1px 2px rgba(20,70,55,.08);min-height:44px}
+textarea{min-height:90px;resize:vertical}
 input[type=number]{width:96px}
-select:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,.drop:focus-within{outline:3px solid #b9b0ff;outline-offset:2px}
+input[type=range]{width:180px;min-height:0;padding:0;box-shadow:none;border:0;background:transparent}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:8px;margin-bottom:22px}
+.tabs button{flex:1;padding:10px;font:inherit;font-weight:600;background:transparent;color:var(--muted);border:0;border-bottom:3px solid var(--line);cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--gold)}
+.primary{width:100%;margin-top:22px;padding:12px;font:inherit;font-weight:600;color:#fff;border:0;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,var(--b1),var(--b2));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 6px var(--shadow)}
+.primary:disabled{opacity:.6;cursor:wait}
+.back{background:transparent;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:0;margin-bottom:6px;text-decoration:underline}
+.st{margin-top:16px;min-height:1.4em;font-weight:600}
+.st.error{color:var(--error)}
+.st.ok{color:var(--ok)}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{border:1px solid var(--ink);background:var(--card);color:var(--text);border-radius:10px;padding:6px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+.small.danger,.danger{color:var(--error);border-color:var(--error)}
 .hint{color:var(--muted);font-size:14px;margin:10px 0 0}
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border:2px dashed #c9c3b6;border-radius:14px;padding:28px 16px;cursor:pointer;background:#fbfaf7;transition:.15s}
-.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
-.drop input{position:absolute;opacity:0;width:1px;height:1px}
-.drop strong{font-size:17px}
-.drop span{color:var(--muted);font-size:14px}
+
+/* ---- כלי התמלול ---- */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:28px 16px;cursor:pointer;background:var(--soft);transition:.15s;margin:0}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--ink);background:var(--tint)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;display:block}
+.drop strong{font-size:18px}
+.drop span{color:var(--muted);font-size:14px;font-weight:400}
 .fileinfo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:12px}
-.fileinfo .fname{font-weight:500;word-break:break-all}
+.fileinfo .fname{font-weight:600;word-break:break-all}
 audio{height:40px;max-width:100%}
 .adv{margin:14px 0 4px;border:1px solid var(--line);border-radius:12px;padding:0 14px}
-.adv summary{cursor:pointer;padding:12px 0;font-weight:500}
+.adv summary{cursor:pointer;padding:12px 0;font-weight:600}
 .adv .row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:0 0 14px}
-.adv label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.adv input[type=range]{width:180px}
-.btn{font:inherit;font-weight:600;border:1px solid #cfcabf;background:#fff;color:var(--ink);padding:10px 16px;border-radius:12px;cursor:pointer;min-height:44px;transition:.12s}
-.btn:hover:not(:disabled){background:#f2efe8}
+.adv label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 16px;border-radius:10px;cursor:pointer;min-height:44px;transition:.12s}
+.btn:hover:not(:disabled){background:var(--tint)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:17px;padding:12px 26px;margin-top:10px}
-.btn.primary:hover:not(:disabled){background:#3d2fc0}
-.btn.dl{background:var(--accent-soft);border-color:#d6d0ff;color:#2f23a8}
-.btn.dl:hover:not(:disabled){background:#e3deff}
+.btn.primary{width:auto;margin-top:10px;font-size:17px;padding:12px 26px;color:#fff;border:0}
+.btn.primary:hover:not(:disabled){background:linear-gradient(180deg,var(--b2),var(--b2))}
+.btn.dl{background:var(--tint);border-color:var(--line);color:var(--head)}
+.btn.dl:hover:not(:disabled){border-color:var(--ink)}
 .progress{margin-top:14px}
-.bar{height:10px;background:#ece9e1;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .15s}
 .progress span{display:block;margin-top:6px;color:var(--muted);font-size:14px}
-.msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:15px}
-.summary{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chip{background:#f3f1ea;border-radius:99px;padding:4px 12px;font-size:14px;color:#3b3844}
+.msg{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:15px;font-weight:400}
+.summary,.stats{margin-bottom:14px}
+.summary{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--tint);border-radius:99px;padding:4px 12px;font-size:14px;color:var(--head)}
 .controls,.actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
-.controls label{display:flex;align-items:center;gap:8px;font-size:15px}
+.controls label{display:flex;align-items:center;gap:8px;font-size:15px;margin:0;font-weight:600}
 .controls select{width:auto;min-height:40px;padding:6px 10px}
 .controls input[type=number]{min-height:40px;padding:6px 10px;width:84px}
-.actions{padding:12px;background:#faf9f5;border:1px solid var(--line);border-radius:12px}
+.actions{padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:12px}
 .actions .sep{width:1px;height:28px;background:var(--line)}
 #scoreWrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
 #score svg{display:block;background:#fff}
 details.list{margin-top:14px}
-details.list summary{cursor:pointer;font-weight:500}
-pre#noteList{white-space:pre-wrap;background:#faf9f5;border:1px solid var(--line);border-radius:12px;padding:14px;font:14px/1.9 'Heebo',system-ui,sans-serif;margin:10px 0 0;direction:rtl}
-.tips{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#f3f1ea;font-size:14px;color:#3b3844}
+details.list summary{cursor:pointer;font-weight:600}
+pre#noteList{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px;font:15px/1.9 "Assistant",system-ui,sans-serif;margin:10px 0 0;direction:rtl;color:var(--text)}
+.tips{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--tint);font-size:15px;color:var(--text)}
 .tips ul{margin:6px 0 0;padding-inline-start:20px}
-footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
-[hidden]{display:none!important}
-.topbar{display:flex;justify-content:flex-end;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-bottom:6px;min-height:44px}
-.topbar .acct-email{color:var(--muted);font-size:14px;word-break:break-all}
-dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px;width:calc(100% - 32px);font:inherit;color:var(--ink);background:#fff}
-dialog::backdrop{background:rgba(20,18,30,.45)}
-dialog h3{margin:0 0 12px;font-size:20px}
-.fld{display:block;margin:0 0 12px;font-size:14px;color:var(--muted)}
-.fld input{display:block;width:100%;margin-top:4px;font:inherit;color:var(--ink);background:#fff;border:1px solid #cfcabf;border-radius:10px;padding:10px 12px;min-height:44px}
-.fld input:focus-visible{outline:3px solid #b9b0ff;outline-offset:2px}
-.dlg-err{color:#b3261e;font-size:14px;min-height:20px;margin:0 0 8px}
-.dlg-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
-.linkbtn{font:inherit;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
-#toast{position:fixed;bottom:18px;left:16px;right:16px;margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#1f1d24;color:#fff;padding:12px 16px;border-radius:12px;text-align:center;z-index:50}
+footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
+
+/* ---- אזור אישי וניהול ---- */
 .saved{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
 .saved:first-child{border-top:0}
-.saved .t{font-weight:500;flex:1 1 200px;word-break:break-word}
-.saved .m{color:var(--muted);font-size:13px}
-.tbl{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
-.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
-.sub{margin:18px 0 8px;font-size:16px}
+.saved .t{font-weight:600;flex:1 1 200px;word-break:break-word}
+.saved .m{color:var(--muted);font-size:14px;flex:1 1 100%}
+.atabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.atabs button{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:10px;font:inherit;cursor:pointer;color:var(--text)}
+.atabs button[aria-selected="true"]{background:linear-gradient(180deg,var(--b1),var(--b2));color:#fff;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 6px var(--shadow)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;box-shadow:0 1px 2px var(--shadow),0 4px 12px var(--shadow)}
+.stat .n{font-size:1.9rem;font-weight:700;font-family:"Frank Ruhl Libre",serif;color:var(--ink);line-height:1.2}
 .scrollx{overflow-x:auto}
-.tbl .danger{color:#b3261e}
-.tbl th{color:var(--muted);font-weight:500;background:#faf9f5}
+.tbl{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
+.tbl th{color:var(--head);font-weight:600}
+.linkbtn{font:inherit;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:36px}
+.linkbtn.danger{color:var(--error)}
+#toast{position:fixed;bottom:18px;left:16px;right:16px;margin:auto;width:fit-content;max-width:min(420px,calc(100% - 32px));background:#16241f;color:#fff;border:1px solid var(--gold);padding:12px 16px;border-radius:12px;text-align:center;z-index:50}
+@media (max-width:720px){#toast{bottom:92px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
-  body{background:#fff}
-  .topbar,#mine,#admin,#toast,dialog,
-  .hero,.card:not(#result),.controls,.actions,details,.tips,footer,.no-print{display:none!important}
+  body{background:#fff;padding:0}
+  header.top,nav,.intro,.card:not(#result),.controls,.actions,details,.tips,footer,.no-print,#toast,#authView,#resetView,#accountView,#adminView{display:none!important}
   #result{border:0;box-shadow:none;padding:0}
   #scoreWrap{overflow:visible;border:0}
   #score svg{width:100%!important;height:auto!important}
@@ -105,20 +154,24 @@ dialog h3{margin:0 0 12px;font-size:20px}
 </style>
 </head>
 <body>
-<div class="wrap">
-
-<div class="topbar no-print" id="topbar" hidden>
-  <span class="acct-email" id="acctInfo"></span>
-  <button class="btn" id="btnMine" type="button" hidden>האזור האישי</button>
-  <button class="btn" id="btnAuth" type="button">התחברות / הרשמה</button>
-  <button class="btn" id="btnOut" type="button" hidden>התנתקות</button>
-</div>
-
-<header class="hero">
-  <div class="logo" aria-hidden="true">♪</div>
+<header class="top">
   <h1>מתמלל תווים</h1>
-  <p>מעלים קובץ שמע, בוחרים כלי נגינה ומקבלים תווים להורדה. הכול קורה בדפדפן שלכם, והקובץ לא נשלח לשום שרת.</p>
+  <nav id="nav" class="no-print" hidden>
+    <button type="button" data-view="transcribeView" id="navHome"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><span class="lb">תמלול</span></button>
+    <button type="button" data-view="authView" id="navAuth"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4"/><path d="M4 12h11"/><path d="M11 8l4 4-4 4"/></svg><span class="lb">התחברות</span></button>
+    <button type="button" data-view="accountView" id="navAcc" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lb">אני</span></button>
+    <button type="button" data-view="adminView" id="navAdmin" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lb">ניהול</span></button>
+  </nav>
+  <button id="logoutBtn" class="tbtn no-print" type="button" hidden>התנתקות</button>
+  <button id="themeBtn" class="tbtn no-print" type="button">מצב כהה</button>
 </header>
+
+<main>
+<section id="transcribeView">
+<div class="intro">
+  <div class="logo" aria-hidden="true">♪</div>
+  <p>מעלים קובץ שמע, בוחרים כלי נגינה ומקבלים תווים להורדה. הכול קורה בדפדפן שלכם, והקובץ לא נשלח לשום שרת.</p>
+</div>
 
 <section class="card">
   <h2><span class="num">1</span> באיזה כלי מדובר?</h2>
@@ -213,55 +266,99 @@ dialog h3{margin:0 0 12px;font-size:20px}
   </div>
 </section>
 
-<section class="card" id="mine" hidden>
-  <h2>האזור האישי</h2>
-  <p class="hint" id="mineHello" style="margin-top:0"></p>
-  <div class="controls">
-    <button class="btn" id="btnPass" type="button">שינוי סיסמה</button>
-    <button class="btn" id="btnDelMe" type="button">מחיקת החשבון שלי</button>
-  </div>
-  <div id="mineList"></div>
+<footer>התמלול אוטומטי ומשוער. כדאי לעבור על התוצאה ולתקן ידנית לפי הצורך.</footer>
 </section>
 
-<section class="card" id="admin" hidden>
-  <h2>אזור ניהול (למנהל האתר בלבד)</h2>
+<section id="authView" class="card narrow" hidden>
+  <div class="tabs" role="tablist">
+    <button id="tabLogin" type="button" role="tab" aria-selected="true">התחברות</button>
+    <button id="tabSignup" type="button" role="tab" aria-selected="false">הרשמה</button>
+  </div>
+  <form id="authForm">
+    <div id="nameRow" hidden>
+      <label for="fullName">שם מלא</label>
+      <input id="fullName" autocomplete="name">
+    </div>
+    <label for="email">אימייל</label>
+    <input id="email" type="email" required autocomplete="email" dir="ltr">
+    <label for="password">סיסמה</label>
+    <input id="password" type="password" required minlength="6" autocomplete="current-password" dir="ltr">
+    <button id="authSubmit" class="primary" type="submit">התחברות</button>
+  </form>
+  <p><button type="button" id="forgotBtn" class="back">שכחתי סיסמה</button></p>
+  <p id="authMsg" class="st" role="status"></p>
+</section>
+
+<section id="resetView" class="card narrow" hidden>
+  <h2>בחירת סיסמה חדשה</h2>
+  <form id="resetForm">
+    <label for="newPw">סיסמה חדשה</label>
+    <input id="newPw" type="password" required minlength="6" autocomplete="new-password" dir="ltr">
+    <button class="primary" type="submit">שמירת הסיסמה</button>
+  </form>
+  <p><button type="button" id="resetBack" class="back">חזרה</button></p>
+  <p id="resetMsg" class="st" role="status"></p>
+</section>
+
+<section id="accountView" hidden>
+  <div class="card">
+    <h2>האיזור האישי שלי</h2>
+    <p id="accountEmail" class="email"></p>
+    <form id="profileForm">
+      <label for="pName">שם מלא</label>
+      <input id="pName" autocomplete="name">
+      <label for="pBio">קצת עליי</label>
+      <textarea id="pBio"></textarea>
+      <button id="saveBtn" class="primary" type="submit">שמירת שינויים</button>
+    </form>
+    <p id="profileMsg" class="st" role="status"></p>
+  </div>
+
+  <h2 class="sec">התמלולים השמורים שלי</h2>
+  <div class="card"><div id="mineList"></div></div>
+
+  <h2 class="sec">הגדרות חשבון</h2>
+  <div class="card">
+    <div class="inline">
+      <button class="small" id="btnPass" type="button">שינוי סיסמה</button>
+      <button class="small danger" id="btnDelMe" type="button">מחיקת החשבון שלי</button>
+    </div>
+    <p id="accMsg" class="st" role="status"></p>
+  </div>
+</section>
+
+<section id="adminView" hidden>
+  <h2>ניהול</h2>
+  <div class="atabs" role="tablist">
+    <button type="button" role="tab" data-tab="tabOvw" aria-selected="true">סקירה</button>
+    <button type="button" role="tab" data-tab="tabUsr" aria-selected="false">משתמשים</button>
+    <button type="button" role="tab" data-tab="tabAct" aria-selected="false">פעילות</button>
+  </div>
   <div class="controls">
     <label>טווח <select id="admDays"><option value="7">7 ימים אחרונים</option><option value="30" selected>30 ימים אחרונים</option><option value="90">90 ימים אחרונים</option></select></label>
-    <button class="btn" id="admRefresh" type="button">רענון</button>
+    <button class="small" id="admRefresh" type="button">רענון</button>
   </div>
-  <div class="summary" id="adminTotals"></div>
-  <h3 class="sub">לפי יום</h3>
-  <div class="scrollx"><table class="tbl" id="adminTbl"></table></div>
-  <h3 class="sub">כלים שתומללו</h3>
-  <div class="scrollx"><table class="tbl" id="admInst"></table></div>
-  <h3 class="sub">משתמשים רשומים</h3>
-  <div class="scrollx"><table class="tbl" id="admUsers"></table></div>
-  <h3 class="sub">פעילות אחרונה</h3>
-  <div class="scrollx"><table class="tbl" id="admRecent"></table></div>
-  <p class="hint">התאריכים והשעות לפי שעון ישראל. "מבקרים" נספרים לפי דפדפן, כך שאותו אדם בכמה מכשירים נספר כמה פעמים. מחיקת משתמש מוחקת גם את התמלולים השמורים שלו ואי אפשר לבטל אותה.</p>
-</section>
 
-<footer>התמלול אוטומטי ומשוער. כדאי לעבור על התוצאה ולתקן ידנית לפי הצורך.</footer>
-</div>
-
-<dialog id="authDlg" aria-labelledby="authTitle">
-  <form id="authForm" method="dialog" novalidate>
-    <h3 id="authTitle">התחברות</h3>
-    <label class="fld" id="fldEmail">אימייל
-      <input type="email" id="authEmail" autocomplete="email" dir="ltr" required>
-    </label>
-    <label class="fld" id="fldPass">סיסמה
-      <input type="password" id="authPass" autocomplete="current-password" dir="ltr" minlength="6" required>
-    </label>
-    <p class="dlg-err" id="authErr" role="alert"></p>
-    <button class="btn primary" id="authSubmit" type="submit" style="margin-top:0">התחברות</button>
-    <div class="dlg-row">
-      <button class="linkbtn" id="authSwitch" type="button"></button>
-      <button class="linkbtn" id="authForgot" type="button">שכחתי סיסמה</button>
-      <button class="linkbtn" id="authClose" type="button">סגירה</button>
+  <div id="tabOvw">
+    <div class="stats" id="adminTotals"></div>
+    <div class="card">
+      <h3 class="sub" style="margin-top:0">לפי יום</h3>
+      <div class="scrollx"><table class="tbl" id="adminTbl"></table></div>
+      <h3 class="sub">כלים שתומללו</h3>
+      <div class="scrollx"><table class="tbl" id="admInst"></table></div>
     </div>
-  </form>
-</dialog>
+  </div>
+  <div id="tabUsr" hidden>
+    <div class="card scrollx"><table class="tbl" id="admUsers"></table></div>
+    <p class="meta">מחיקת משתמש מוחקת גם את התמלולים השמורים שלו ואי אפשר לבטל אותה.</p>
+  </div>
+  <div id="tabAct" hidden>
+    <div class="card scrollx"><table class="tbl" id="admRecent"></table></div>
+  </div>
+  <p class="meta">התאריכים והשעות לפי שעון ישראל. "מבקרים" נספרים לפי דפדפן, כך שאותו אדם בכמה מכשירים נספר כמה פעמים.</p>
+</section>
+</main>
+
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/vexflow/4.2.2/vexflow-min.js"></script>
@@ -952,7 +1049,7 @@ $('#dlPng').addEventListener('click',()=>{
 });
 $('#dlPdf').addEventListener('click',()=>{ emit('download',{format:'pdf'}); window.print(); });
 
-/* --- טעינת תמלול שמור מהאזור האישי --- */
+/* --- טעינת תמלול שמור מהאיזור האישי --- */
 function loadSaved(rec){
   stopPlay(); hideMessage();
   const key=INSTRUMENTS[rec.instrument]?rec.instrument:'generic';
@@ -974,22 +1071,36 @@ window.App={state:state,loadSaved:loadSaved,on:function(n,f){ (hooks[n]=hooks[n]
 <script src="config.js"></script>
 <script>
 // ======================================================================
-//  חשבונות, אזור אישי ומעקב שימוש (Supabase)
+//  חשבונות, אזור אישי, ניהול ומעקב שימוש (Supabase)
 //  הערכים נמצאים בקובץ config.js (Supabase ← Project Settings ← API).
-//  מפתח ה-anon נועד להיות גלוי באתר. ההגנה על הנתונים נעשית בהרשאות ב-SQL.
+//  מפתח ה-publishable נועד להיות גלוי באתר. ההגנה על הנתונים נעשית בהרשאות ב-SQL.
 // ======================================================================
 (function(){
 'use strict';
+const $=s=>document.querySelector(s);
+
+/* --- מצב כהה (עובד גם בלי Supabase) --- */
+(function(){
+  try{ if(localStorage.getItem('dark')==='1') document.body.classList.add('dark'); }catch(e){}
+  const b=$('#themeBtn');
+  const label=()=>{ b.textContent=document.body.classList.contains('dark')?'מצב רגיל':'מצב כהה'; };
+  label();
+  b.addEventListener('click',()=>{
+    document.body.classList.toggle('dark');
+    try{ localStorage.setItem('dark',document.body.classList.contains('dark')?'1':'0'); }catch(e){}
+    label();
+  });
+})();
+
+/* --- הגדרות --- */
 const CFG=window.APP_CONFIG||{};
 const SUPABASE_URL=String(CFG.url||'').trim();
 const SUPABASE_ANON_KEY=String(CFG.key||'').trim();
-
 if(!window.supabase || !/^https:\/\/[^\s\/]+\.supabase\.co\/?$/.test(SUPABASE_URL) || SUPABASE_ANON_KEY.length<30 || /PASTE_/.test(SUPABASE_ANON_KEY)){
   if(CFG.url && !/PASTE_/.test(CFG.url)) console.warn('config.js: הכתובת או המפתח אינם תקינים. הכתובת צריכה להיראות כמו https://xxxx.supabase.co');
   return;   // בלי הגדרה תקינה האתר עובד כרגיל, בלי חשבונות
 }
 const sb=window.supabase.createClient(SUPABASE_URL.replace(/\/$/,''),SUPABASE_ANON_KEY);
-const $=s=>document.querySelector(s);
 const App=window.App;
 
 /* --- מעקב שימוש אנונימי --- */
@@ -1009,110 +1120,157 @@ try{ if(!sessionStorage.getItem('visited')){ sessionStorage.setItem('visited','1
 App.on('transcribe',d=>log('transcribe',d.instrument,{seconds:d.seconds,notes:d.notes}));
 App.on('download',d=>log('download',App.state.instKey,{format:d.format}));
 
-/* --- הודעה קצרה --- */
+/* --- כלים קטנים --- */
 let toastT;
 function toast(t){ const e=$('#toast'); e.textContent=t; e.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>{ e.hidden=true; },3500); }
-
-/* --- חלון התחברות --- */
-const dlg=$('#authDlg'); let mode='login', user=null, pendingSave=false;
-const T={login:'התחברות',signup:'הרשמה',forgot:'איפוס סיסמה',recover:'בחירת סיסמה חדשה'};
-function renderDlg(){
-  $('#authTitle').textContent=T[mode];
-  $('#fldEmail').hidden=(mode==='recover');
-  $('#fldPass').hidden=(mode==='forgot');
-  $('#authPass').autocomplete=(mode==='login')?'current-password':'new-password';
-  $('#fldPass').firstChild.textContent=(mode==='recover')?'סיסמה חדשה':'סיסמה';
-  $('#authSubmit').textContent=mode==='login'?'התחברות':mode==='signup'?'יצירת חשבון':mode==='forgot'?'שלחו לי קישור לאיפוס':'שמירת סיסמה';
-  const sw=$('#authSwitch');
-  sw.hidden=(mode==='recover'); sw.textContent=mode==='signup'?'כבר יש לי חשבון':'אין לי חשבון, להרשמה';
-  $('#authForgot').hidden=(mode!=='login');
-  $('#authErr').textContent='';
-}
-function openDlg(m){ mode=m||'login'; renderDlg(); if(!dlg.open) dlg.showModal(); }
-$('#authSwitch').addEventListener('click',()=>{ mode=(mode==='signup')?'login':'signup'; renderDlg(); });
-$('#authForgot').addEventListener('click',()=>{ mode='forgot'; renderDlg(); });
-$('#authClose').addEventListener('click',()=>{ pendingSave=false; dlg.close(); });
-dlg.addEventListener('click',e=>{ if(e.target===dlg){ pendingSave=false; dlg.close(); } });
-
+function say(el,text,kind){ el.textContent=text||''; el.className='st'+(kind?' '+kind:''); }
 function heErr(e){
-  const m=(e&&e.message)||'';
-  if(/Invalid login/i.test(m)) return 'אימייל או סיסמה שגויים.';
-  if(/not confirmed/i.test(m)) return 'צריך לאשר את האימייל. בדקו את תיבת הדואר (וגם את הספאם).';
-  if(/already registered/i.test(m)) return 'כתובת האימייל הזאת כבר רשומה. נסו להתחבר.';
-  if(/at least 6/i.test(m)) return 'הסיסמה חייבת להכיל לפחות 6 תווים.';
-  if(/valid email|invalid format|Unable to validate email/i.test(m)) return 'כתובת האימייל לא תקינה.';
-  if(/rate limit|too many|security purposes/i.test(m)) return 'בוצעו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
-  return 'משהו השתבש: '+m;
+  const m=((e&&e.message)||'').toLowerCase();
+  if(m.includes('invalid login')) return 'האימייל או הסיסמה שגויים.';
+  if(m.includes('already registered')) return 'כבר קיים חשבון עם האימייל הזה. אפשר להתחבר.';
+  if(m.includes('not confirmed')) return 'צריך לאשר את האימייל. בדקו את תיבת הדואר (וגם את הספאם).';
+  if(m.includes('different')) return 'הסיסמה החדשה חייבת להיות שונה מהקודמת.';
+  if(m.includes('rate limit')||m.includes('seconds')||m.includes('security purposes')) return 'נשלחו יותר מדי בקשות. כדאי לנסות שוב בעוד כמה דקות.';
+  if(m.includes('valid email')||m.includes('invalid format')||m.includes('unable to validate email')) return 'כתובת האימייל לא תקינה.';
+  if(m.includes('password')) return 'הסיסמה חייבת להכיל לפחות 6 תווים.';
+  return 'משהו השתבש. נסו שוב בעוד רגע.';
 }
+
+/* --- ניווט בין המסכים --- */
+const VIEWS=['transcribeView','authView','resetView','accountView','adminView'];
+let currentView='transcribeView', user=null, isAdmin=false, pendingSave=false, recovering=false, prevView='transcribeView';
+function showView(id){
+  if(id!=='resetView') prevView=id;
+  currentView=id;
+  VIEWS.forEach(v=>{ $('#'+v).hidden=(v!==id); });
+  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===id)));
+  window.scrollTo(0,0);
+  if(id==='accountView') loadAccount();
+  if(id==='adminView') checkAdmin();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+$('#nav').hidden=false;
+showView('transcribeView');
+
+/* --- התחברות והרשמה --- */
+let mode='login';
+function setMode(next){
+  mode=next;
+  const s=mode==='signup';
+  $('#tabLogin').setAttribute('aria-selected',String(!s));
+  $('#tabSignup').setAttribute('aria-selected',String(s));
+  $('#nameRow').hidden=!s;
+  $('#authSubmit').textContent=s?'יצירת חשבון':'התחברות';
+  $('#forgotBtn').hidden=s;
+  $('#password').autocomplete=s?'new-password':'current-password';
+  say($('#authMsg'),'');
+}
+$('#tabLogin').addEventListener('click',()=>setMode('login'));
+$('#tabSignup').addEventListener('click',()=>setMode('signup'));
+
+$('#forgotBtn').addEventListener('click',async()=>{
+  const email=$('#email').value.trim();
+  if(!email){ say($('#authMsg'),'יש לכתוב קודם את האימייל בשדה, ואז ללחוץ שוב על “שכחתי סיסמה”.','error'); return; }
+  const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  if(r.error) say($('#authMsg'),heErr(r.error),'error');
+  else say($('#authMsg'),'אם קיים חשבון עם האימייל הזה, נשלח אליו קישור לאיפוס הסיסמה.','ok');
+});
 
 $('#authForm').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const email=$('#authEmail').value.trim(), pass=$('#authPass').value, err=$('#authErr'), btn=$('#authSubmit');
-  err.textContent='';
-  if(mode!=='recover' && !/^\S+@\S+\.\S+$/.test(email)){ err.textContent='כתובת האימייל לא תקינה.'; return; }
-  if(mode!=='forgot' && pass.length<6){ err.textContent='הסיסמה חייבת להכיל לפחות 6 תווים.'; return; }
-  btn.disabled=true;
+  const btn=$('#authSubmit'), email=$('#email').value.trim(), password=$('#password').value;
+  btn.disabled=true; say($('#authMsg'),'');
   try{
-    if(mode==='login'){
-      const r=await sb.auth.signInWithPassword({email:email,password:pass});
+    if(mode==='signup'){
+      const r=await sb.auth.signUp({email:email,password:password,options:{emailRedirectTo:location.origin+location.pathname,data:{full_name:$('#fullName').value.trim()}}});
       if(r.error) throw r.error;
-      dlg.close(); toast('התחברת בהצלחה');
-    } else if(mode==='signup'){
-      const r=await sb.auth.signUp({email:email,password:pass,options:{emailRedirectTo:location.origin+location.pathname}});
-      if(r.error) throw r.error;
-      if(r.data.user && r.data.user.identities && r.data.user.identities.length===0){ err.textContent='כתובת האימייל הזאת כבר רשומה. נסו להתחבר.'; return; }
+      if(r.data.user && r.data.user.identities && r.data.user.identities.length===0){ say($('#authMsg'),'כבר קיים חשבון עם האימייל הזה. אפשר להתחבר.','error'); return; }
       log('signup');
-      dlg.close();
-      toast(r.data.session?'החשבון נוצר ואתם מחוברים':'שלחנו אליכם אימייל לאישור. אחרי האישור אפשר להתחבר.');
-    } else if(mode==='forgot'){
-      const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(!r.data.session) say($('#authMsg'),'החשבון נוצר. שלחנו אליך מייל לאישור, ואחרי האישור אפשר להתחבר.','ok');
+    } else {
+      const r=await sb.auth.signInWithPassword({email:email,password:password});
       if(r.error) throw r.error;
-      dlg.close(); toast('אם הכתובת רשומה, נשלח אליה קישור לאיפוס סיסמה.');
-    } else if(mode==='recover'){
-      const r=await sb.auth.updateUser({password:pass});
-      if(r.error) throw r.error;
-      dlg.close(); toast('הסיסמה עודכנה');
     }
-  }catch(e){ err.textContent=heErr(e); pendingSave=false; }
-  finally{ btn.disabled=false; $('#authPass').value=''; }
+    $('#password').value='';
+  }catch(err){ say($('#authMsg'),heErr(err),'error'); }
+  finally{ btn.disabled=false; }
 });
 
-/* --- מצב התחברות --- */
-$('#topbar').hidden=false;
-$('#btnAuth').addEventListener('click',()=>openDlg('login'));
-$('#btnOut').addEventListener('click',async()=>{ await sb.auth.signOut(); toast('התנתקת'); });
-$('#btnMine').addEventListener('click',()=>{ $('#mine').scrollIntoView({behavior:'smooth',block:'start'}); });
+/* --- איפוס / שינוי סיסמה --- */
+$('#btnPass').addEventListener('click',()=>{ say($('#resetMsg'),''); showView('resetView'); });
+$('#resetBack').addEventListener('click',()=>{ recovering=false; showView(user?'accountView':'transcribeView'); });
+$('#resetForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const r=await sb.auth.updateUser({password:$('#newPw').value});
+  if(r.error){ say($('#resetMsg'),heErr(r.error),'error'); return; }
+  recovering=false; $('#resetForm').reset();
+  toast('הסיסמה עודכנה');
+  showView(user?'accountView':'transcribeView');
+});
 
+/* --- התנתקות --- */
+$('#logoutBtn').addEventListener('click',async()=>{ await sb.auth.signOut(); toast('התנתקת'); });
+
+/* --- מצב התחברות --- */
 function renderAuth(){
   const on=!!user;
-  $('#btnAuth').hidden=on; $('#btnOut').hidden=!on; $('#btnMine').hidden=!on; $('#mine').hidden=!on;
+  $('#navAuth').hidden=on; $('#navAcc').hidden=!on; $('#navAdmin').hidden=!(on&&isAdmin);
+  $('#logoutBtn').hidden=!on;
   $('#save').hidden=false;
-  $('#acctInfo').textContent=on?user.email:'';
-  if(!on){ $('#admin').hidden=true; $('#mineList').textContent=''; }
+  if(!on && (currentView==='accountView'||currentView==='adminView')) showView('transcribeView');
 }
 renderAuth();
 
 sb.auth.onAuthStateChange((ev,session)=>{
   const prev=user; user=session?session.user:null;
   // לא קוראים ל-API בתוך ה-callback עצמו כדי למנוע תקיעות
-  setTimeout(()=>{
+  setTimeout(async()=>{
+    if(!user) isAdmin=false;
     renderAuth();
-    if(ev==='PASSWORD_RECOVERY'){ openDlg('recover'); return; }
+    if(ev==='PASSWORD_RECOVERY'){ recovering=true; showView('resetView'); return; }
     if(user && (!prev || prev.id!==user.id)){
-      loadMine(); checkAdmin();
-      if(ev==='SIGNED_IN') log('login');
-      if(pendingSave && App.state.notes){ if(dlg.open) dlg.close(); doSave(); }
+      await checkAdmin(true);
+      if(ev==='SIGNED_IN'){
+        log('login');
+        if(pendingSave && App.state.notes){ showView('transcribeView'); doSave(); }
+        else if(currentView==='authView') showView('accountView');
+      }
     }
+    if(!user && prev && currentView!=='transcribeView') showView('transcribeView');
   },0);
+});
+
+/* --- האיזור האישי --- */
+function loadAccount(){
+  if(!user) return;
+  const md=user.user_metadata||{};
+  $('#accountEmail').textContent=user.email||'';
+  $('#pName').value=md.full_name||'';
+  $('#pBio').value=md.bio||'';
+  say($('#profileMsg'),''); say($('#accMsg'),'');
+  loadMine();
+}
+$('#profileForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=$('#saveBtn'); btn.disabled=true;
+  const r=await sb.auth.updateUser({data:{full_name:$('#pName').value.trim().slice(0,100),bio:$('#pBio').value.trim().slice(0,500)}});
+  btn.disabled=false;
+  if(r.error) say($('#profileMsg'),'השמירה נכשלה. נסו שוב.','error');
+  else say($('#profileMsg'),'נשמר.','ok');
+});
+$('#btnDelMe').addEventListener('click',async()=>{
+  if(!confirm('למחוק את החשבון ואת כל התמלולים השמורים? אי אפשר לבטל.')) return;
+  const r=await sb.rpc('delete_my_account');
+  if(r.error){ say($('#accMsg'),/admin/i.test(r.error.message)?'חשבון מנהל אי אפשר למחוק מכאן.':'המחיקה נכשלה.','error'); return; }
+  await sb.auth.signOut(); toast('החשבון נמחק');
 });
 
 /* --- שמירה והצגה של תמלולים --- */
 $('#save').addEventListener('click',()=>{
   if(!App.state.notes){ toast('אין עדיין תמלול לשמור'); return; }
-  if(!user){ pendingSave=true; toast('כדי לשמור צריך להתחבר או להירשם'); openDlg('login'); return; }
+  if(!user){ pendingSave=true; toast('כדי לשמור צריך להתחבר או להירשם'); showView('authView'); return; }
   doSave();
 });
-
 async function doSave(){
   pendingSave=false;
   const s=App.state;
@@ -1128,71 +1286,69 @@ async function doSave(){
   btn.disabled=false;
   if(r.error){ console.error(r.error); toast('השמירה נכשלה. נסו שוב.'); return; }
   toast('נשמר באזור האישי');
-  loadMine();
 }
+const instName=k=>(typeof INSTRUMENTS!=='undefined'&&INSTRUMENTS[k])?INSTRUMENTS[k].name:(k||'-');
+const fdt=s=>s?new Date(s).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'-';
 
 async function loadMine(){
   if(!user) return;
   const box=$('#mineList');
-  $('#mineHello').textContent='מחוברים כ-'+user.email;
   const r=await sb.from('transcriptions').select('id,title,instrument,bpm,created_at').order('created_at',{ascending:false}).limit(200);
   box.textContent='';
   if(r.error){ box.textContent='לא הצלחנו לטעון את התמלולים השמורים.'; console.error(r.error); return; }
-  if(!r.data.length){ const p=document.createElement('p'); p.className='hint'; p.textContent='עדיין אין תמלולים שמורים. אחרי שתתמללו קובץ, לחצו על "שמירה באזור האישי".'; box.appendChild(p); return; }
+  if(!r.data.length){ const p=document.createElement('p'); p.className='muted'; p.style.margin='0'; p.textContent='עדיין אין תמלולים שמורים. אחרי שתתמללו קובץ, לחצו על “שמירה באזור האישי”.'; box.appendChild(p); return; }
   r.data.forEach(row=>{
     const d=document.createElement('div'); d.className='saved';
     const t=document.createElement('div'); t.className='t'; t.textContent=row.title;
-    const m=document.createElement('div'); m.className='m';
-    const inst=(typeof INSTRUMENTS!=='undefined'&&INSTRUMENTS[row.instrument])?INSTRUMENTS[row.instrument].name:row.instrument;
-    m.textContent=inst+' · '+row.bpm+' BPM · '+new Date(row.created_at).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'});
-    const open=document.createElement('button'); open.className='btn dl'; open.type='button'; open.textContent='פתיחה';
+    const open=document.createElement('button'); open.className='small'; open.type='button'; open.textContent='פתיחה';
     open.addEventListener('click',async()=>{
       open.disabled=true;
       const f=await sb.from('transcriptions').select('*').eq('id',row.id).single();
       open.disabled=false;
       if(f.error){ toast('לא הצלחנו לפתוח את התמלול'); return; }
+      showView('transcribeView');
       App.loadSaved(f.data);
     });
-    const del=document.createElement('button'); del.className='btn'; del.type='button'; del.textContent='מחיקה';
+    const del=document.createElement('button'); del.className='small danger'; del.type='button'; del.textContent='מחיקה';
     del.addEventListener('click',async()=>{
       if(!confirm('למחוק את "'+row.title+'"?')) return;
       const x=await sb.from('transcriptions').delete().eq('id',row.id);
       if(x.error){ toast('המחיקה נכשלה'); return; }
       loadMine();
     });
-    d.append(t,m,open,del); box.appendChild(d);
+    const m=document.createElement('div'); m.className='m';
+    m.textContent=instName(row.instrument)+' · '+row.bpm+' BPM · '+fdt(row.created_at);
+    d.append(t,open,del,m); box.appendChild(d);
   });
 }
 
 /* --- אזור ניהול (מוצג רק אם האימייל רשום בטבלת admins) --- */
-$('#btnPass').addEventListener('click',()=>openDlg('recover'));
-$('#btnDelMe').addEventListener('click',async()=>{
-  if(!confirm('למחוק את החשבון שלך ואת כל התמלולים השמורים? אי אפשר לבטל.')) return;
-  const r=await sb.rpc('delete_my_account');
-  if(r.error){ toast(/admin/i.test(r.error.message)?'חשבון מנהל אי אפשר למחוק מכאן':'המחיקה נכשלה'); return; }
-  await sb.auth.signOut(); toast('החשבון נמחק');
-});
-
+document.querySelectorAll('#adminView [data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('#adminView [data-tab]').forEach(x=>{
+    const on=(x===b); x.setAttribute('aria-selected',String(on)); $('#'+x.dataset.tab).hidden=!on;
+  });
+}));
 const EVENT_HE={visit:'כניסה לאתר',transcribe:'תמלול',download:'הורדה',signup:'הרשמה',login:'התחברות'};
 function fillTable(tb,heads,rows){
   tb.textContent='';
   const hr=tb.createTHead().insertRow();
   heads.forEach(t=>{ const th=document.createElement('th'); th.textContent=t; hr.appendChild(th); });
   const body=tb.createTBody();
-  if(!rows.length){ const r=body.insertRow(); const c=r.insertCell(); c.colSpan=heads.length; c.textContent='אין נתונים'; return body; }
+  if(!rows.length){ const r=body.insertRow(); const c=r.insertCell(); c.colSpan=heads.length; c.textContent='אין נתונים'; return; }
   rows.forEach(vals=>{ const r=body.insertRow(); vals.forEach(v=>{ const c=r.insertCell(); if(v instanceof Node) c.appendChild(v); else c.textContent=(v===null||v===undefined)?'':v; }); });
-  return body;
 }
-const fdt=s=>s?new Date(s).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'-';
-const instName=k=>(typeof INSTRUMENTS!=='undefined'&&INSTRUMENTS[k])?INSTRUMENTS[k].name:(k||'-');
-
-async function checkAdmin(){
+async function checkAdmin(quiet){
   const days=+$('#admDays').value||30;
   const [st,ex,us]=await Promise.all([sb.rpc('admin_stats',{days:days}),sb.rpc('admin_extra',{days:days}),sb.rpc('admin_users')]);
-  if(st.error||!st.data){ $('#admin').hidden=true; return; }
+  if(st.error||!st.data){ isAdmin=false; renderAuth(); if(currentView==='adminView') showView('transcribeView'); return; }
+  isAdmin=true; renderAuth();
+  if(quiet && currentView!=='adminView') return;
   const s=st.data, tot=$('#adminTotals'); tot.textContent='';
   [['מבקרים בסך הכול',s.total_visitors],['משתמשים רשומים',s.total_users],['תמלולים שבוצעו',s.total_transcriptions]].forEach(a=>{
-    const c=document.createElement('span'); c.className='chip'; c.textContent=a[0]+': '+a[1]; tot.appendChild(c);
+    const c=document.createElement('div'); c.className='stat';
+    const n=document.createElement('div'); n.className='n'; n.textContent=a[1];
+    const l=document.createElement('div'); l.className='meta'; l.textContent=a[0];
+    c.append(n,l); tot.appendChild(c);
   });
   fillTable($('#adminTbl'),['תאריך','מבקרים','תמלולים','הורדות','נרשמו'],(s.days||[]).map(d=>{
     const p=d.day.split('-'); return [p[2]+'/'+p[1]+'/'+p[0],d.visitors,d.transcriptions,d.downloads,d.new_users];
@@ -1200,8 +1356,7 @@ async function checkAdmin(){
   const x=ex.data||{instruments:[],recent:[]};
   fillTable($('#admInst'),['כלי','תמלולים'],(x.instruments||[]).map(i=>[instName(i.instrument),i.n]));
   fillTable($('#admRecent'),['מתי','מה','כלי','משתמש'],(x.recent||[]).map(r=>[fdt(r.created_at),EVENT_HE[r.event]||r.event,r.instrument?instName(r.instrument):'',r.email||'אורח']));
-  const users=(us.data||[]);
-  fillTable($('#admUsers'),['אימייל','נרשם','כניסה אחרונה','אישר מייל','שמורים','תמלולים',''],users.map(u=>{
+  fillTable($('#admUsers'),['שם','אימייל','נרשם','כניסה אחרונה','אישר מייל','שמורים','תמלולים',''],(us.data||[]).map(u=>{
     let act='';
     if(u.is_admin){ act='מנהל'; }
     else{
@@ -1214,12 +1369,11 @@ async function checkAdmin(){
       });
       act=b;
     }
-    return [u.email,fdt(u.created_at),fdt(u.last_sign_in_at),u.confirmed?'כן':'לא',u.saved,u.transcriptions,act];
+    return [u.full_name||'',u.email,fdt(u.created_at),fdt(u.last_sign_in_at),u.confirmed?'כן':'לא',u.saved,u.transcriptions,act];
   }));
-  $('#admin').hidden=false;
 }
-$('#admRefresh').addEventListener('click',checkAdmin);
-$('#admDays').addEventListener('change',checkAdmin);
+$('#admRefresh').addEventListener('click',()=>checkAdmin());
+$('#admDays').addEventListener('change',()=>checkAdmin());
 })();
 </script>
 </body>
