@@ -140,8 +140,10 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
 .scrollx{overflow-x:auto}
 .dtc{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:10px 0}
 .dtc .nm{flex:0 0 150px;font-weight:600}
-.dtc .bar2{flex:1 1 120px;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
-.dtc .bar2 i{display:block;height:100%;background:var(--ink)}
+.dtc .bar2{flex:1 1 160px;height:14px;display:flex;gap:1px;direction:ltr;background:transparent}
+.dtc .bar2 i{display:block;flex:1;height:100%;background:var(--line);border-radius:2px}
+.dtc .bar2 i.on{background:var(--ink)}
+.tline{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;direction:ltr;margin:2px 0 0}
 .dtc .pc{flex:0 0 44px;text-align:end;color:var(--muted)}
 .tbl{border-collapse:collapse;width:100%;font-size:15px;min-width:420px}
 .tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start}
@@ -962,12 +964,18 @@ function toMono16k(audio){
   }
   return out;
 }
-function showDetected(rows){
+function showDetected(rows,N,secs){
   el.detectList.textContent='';
+  const B=Math.min(60,N);
   rows.forEach(r=>{
     const d=document.createElement('div'); d.className='dtc';
     const nm=document.createElement('span'); nm.className='nm'; nm.textContent=r.he;
-    const bar=document.createElement('div'); bar.className='bar2'; const i=document.createElement('i'); i.style.width=Math.max(4,Math.round(r.share*100))+'%'; bar.appendChild(i);
+    const bar=document.createElement('div'); bar.className='bar2'; bar.setAttribute('aria-hidden','true');
+    for(let k=0;k<B;k++){
+      const a=Math.floor(k*N/B), z=Math.max(a+1,Math.floor((k+1)*N/B));
+      let on=0; for(let w=a;w<z;w++) on+=r.arr[w];
+      const i=document.createElement('i'); if(on/(z-a)>=0.3) i.className='on'; bar.appendChild(i);
+    }
     const pc=document.createElement('span'); pc.className='pc'; pc.textContent=Math.round(r.share*100)+'%';
     d.append(nm,bar,pc);
     if(r.key){
@@ -980,6 +988,9 @@ function showDetected(rows){
     }
     el.detectList.appendChild(d);
   });
+  const fm=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
+  const tl=document.createElement('div'); tl.className='tline'; tl.innerHTML='<span>0:00</span><span></span>'; tl.lastChild.textContent=fm(secs);
+  el.detectList.appendChild(tl);
   el.detectOut.hidden=false;
 }
 el.detect.addEventListener('click',async()=>{
@@ -991,22 +1002,29 @@ el.detect.addEventListener('click',async()=>{
     const ab=await state.file.arrayBuffer();
     const audio=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
     try{ ctx.close(); }catch(e){}
-    const mono=toMono16k(audio);
+    const mono=toMono16k(audio), audioTruncated=audio.length>Math.floor(audio.sampleRate*MAX_SEC);
     setProgress(0.2,'מוריד את מודל הזיהוי (בפעם הראשונה זה לוקח כמה שניות)...');
     const clf=await getClassifier();
     setProgress(0.6,'מנתח את ההקלטה...'); await tick();
-    const res=clf.classify(mono,16000), N=res.length||1, hit={};
-    res.forEach(r=>{
+    const res=clf.classify(mono,16000), N=res.length||1, arrs={};
+    // בכל קטע של כמעט שנייה: הכלי החזק ביותר, וגם כלים שחזקים לפחות כ-35% ממנו (ולא סף קבוע, כדי שהשיר כולו ייכלל)
+    res.forEach((r,w)=>{
       const cats=((r.classifications&&r.classifications[0])||{}).categories||[];
-      cats.forEach(c=>{ if(YAM[c.categoryName] && c.score>=0.2) hit[c.categoryName]=(hit[c.categoryName]||0)+1; });
+      const inst=cats.filter(c=>YAM[c.categoryName]);
+      let best=0; inst.forEach(c=>{ if(c.score>best) best=c.score; });
+      if(best<0.04) return;
+      const cut=Math.max(0.04,best*0.35);
+      inst.forEach(c=>{ if(c.score>=cut){ (arrs[c.categoryName]=arrs[c.categoryName]||new Uint8Array(N))[w]=1; } });
     });
-    const rows=Object.keys(hit).map(k=>({he:YAM[k][0],key:YAM[k][1],share:hit[k]/N})).filter(r=>r.share>=0.1).sort((a,b)=>b.share-a.share).slice(0,8);
+    const rows=Object.keys(arrs).map(k=>{ const arr=arrs[k]; let n=0; for(let i=0;i<N;i++) n+=arr[i]; return {he:YAM[k][0],key:YAM[k][1],arr:arr,share:n/N}; })
+      .filter(r=>r.share>=0.05).sort((a,b)=>b.share-a.share).slice(0,8);
+    const secs=mono.length/16000;
     setProgress(1,'');
     if(!rows.length){
       showMessage('לא זוהה כלי בביטחון מספק. אפשר לנסות הקלטה נקייה וארוכה יותר, או לבחור את הכלי ידנית.');
     } else {
-      showDetected(rows);
-      el.detectNote.textContent='זו הערכה אוטומטית של מודל זיהוי קול. האחוז הוא החלק בהקלטה שבו נשמע הכלי. כלים דומים (למשל גיטרה ופסנתר) עלולים להתבלבל, ועם מוזיקה עמוסה התוצאה פחות מדויקת.';
+      showDetected(rows,N,secs);
+      el.detectNote.textContent='זו הערכה אוטומטית של מודל זיהוי קול, על פני כל ההקלטה'+(audioTruncated?' (נותחו רק 5 הדקות הראשונות)':'')+'. הציר מראה באיזה חלקים בשיר הכלי נשמע, והאחוז הוא החלק מההקלטה. כלים דומים (למשל גיטרה ופסנתר) עלולים להתבלבל.';
     }
   }catch(err){
     console.error(err);
