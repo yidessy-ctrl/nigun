@@ -236,6 +236,14 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
     <label>שמות תווים
       <select id="names"><option value="latin">C D E</option><option value="solfege">דו רה מי</option></select>
     </label>
+    <label>מפתח
+      <select id="clefSel">
+        <option value="auto">אוטומטי (לפי הכלי)</option>
+        <option value="treble">מפתח סול</option>
+        <option value="bass">מפתח פה</option>
+        <option value="both">סול ופה (שתי חמשות)</option>
+      </select>
+    </label>
   </div>
 
   <div class="actions">
@@ -436,6 +444,43 @@ function pickClef(inst, measures){
   if(!p.length) return 'treble';
   p.sort((a,b)=>a-b);
   return p[p.length>>1]<60 ? 'bass' : 'treble';
+}
+
+/* ---------- בחירת מפתח: סול / פה / שניהם ---------- */
+function computeLayout(inst, choice, measures){
+  const plain=inst.clefOct?0:inst.tr;
+  if(choice==='treble') return {mode:'single',clefs:['treble'],shift:inst.tr,oct8:!!inst.clefOct};
+  if(choice==='bass')   return {mode:'single',clefs:['bass'],shift:plain,oct8:false};
+  if(choice==='both')   return {mode:'both',clefs:['treble','bass'],shift:plain,oct8:false};
+  const c=pickClef(inst,measures);
+  return {mode:'single',clefs:[c],shift:inst.tr,oct8:!!(inst.clefOct&&c==='treble')};
+}
+// מפצל את התיבות לשתי חמשות: צלילים מ-דו האמצעי (C4) ומעלה בסול, והשאר בפה. בחמשה השנייה מופיעים שקטים.
+function staffMeasures(ms, shift, which){
+  return ms.map(m=>{
+    const out=[]; let pos=0, restRun=0, restStart=0;
+    const flush=()=>{
+      let left=restRun, p=restStart;
+      while(left>0){
+        const size=DUR_SIZES.find(z=>z<=left&&alignOk(z,p));
+        out.push({ticks:size,midi:null,pos:p,tiePrev:false,tieNext:false});
+        p+=size; left-=size;
+      }
+      restRun=0;
+    };
+    for(const it of m){
+      const keep=it.midi!=null && ((it.midi+shift>=60)===(which==='treble'));
+      if(keep){ flush(); out.push(Object.assign({},it)); }
+      else { if(restRun===0) restStart=pos; restRun+=it.ticks; }
+      pos+=it.ticks;
+    }
+    flush();
+    return out;
+  });
+}
+function buildStaves(measures, layout){
+  if(layout.mode==='both') return [{clef:'treble',ms:staffMeasures(measures,layout.shift,'treble')},{clef:'bass',ms:staffMeasures(measures,layout.shift,'bass')}];
+  return [{clef:layout.clefs[0],ms:measures}];
 }
 
 /* ---------- זיהוי גובה צליל (אלגוריתם YIN) ---------- */
@@ -681,16 +726,21 @@ function buildMidi(events,bpm,ts,program){
 function xmlEsc(s){ return String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c])); }
 
 function buildMusicXml(measures,o){
-  const inst=o.inst, tr=inst.tr;
-  let clefXml;
-  if(o.clef==='bass') clefXml='<sign>F</sign><line>4</line>';
-  else if(o.clef==='alto') clefXml='<sign>C</sign><line>3</line>';
-  else clefXml='<sign>G</sign><line>2</line>'+(inst.clefOct?'<clef-octave-change>-1</clef-octave-change>':'');
+  const inst=o.inst, L=o.layout, staves=o.staves, S=staves.length;
+  const clefXmlFor=c=>{
+    if(c==='bass') return '<sign>F</sign><line>4</line>';
+    if(c==='alto') return '<sign>C</sign><line>3</line>';
+    return '<sign>G</sign><line>2</line>'+(L.oct8?'<clef-octave-change>-1</clef-octave-change>':'');
+  };
+  let clefsXml='';
+  if(S===1) clefsXml='<clef>'+clefXmlFor(staves[0].clef)+'</clef>';
+  else clefsXml='<staves>2</staves>'+staves.map((s,i)=>'<clef number="'+(i+1)+'">'+clefXmlFor(s.clef)+'</clef>').join('');
   let trXml='';
-  if(tr && !inst.clefOct){
-    const total=-tr, oc=Math.trunc(total/12), ch=total-12*oc;
+  if(L.shift && !L.oct8){
+    const total=-L.shift, oc=Math.trunc(total/12), ch=total-12*oc;
     trXml='<transpose><chromatic>'+ch+'</chromatic>'+(oc?'<octave-change>'+oc+'</octave-change>':'')+'</transpose>';
   }
+  const tpm=o.ts.num*16/o.ts.den;
   let x='<?xml version="1.0" encoding="UTF-8"?>\n'+
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n'+
     '<score-partwise version="3.1">\n'+
@@ -700,24 +750,28 @@ function buildMusicXml(measures,o){
   measures.forEach((m,mi)=>{
     x+='<measure number="'+(mi+1)+'">';
     if(mi===0){
-      x+='<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>'+o.ts.num+'</beats><beat-type>'+o.ts.den+'</beat-type></time><clef>'+clefXml+'</clef>'+trXml+'</attributes>';
+      x+='<attributes><divisions>4</divisions><key><fifths>0</fifths></key><time><beats>'+o.ts.num+'</beats><beat-type>'+o.ts.den+'</beat-type></time>'+clefsXml+trXml+'</attributes>';
       x+='<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>'+o.bpm+'</per-minute></metronome></direction-type><sound tempo="'+o.bpm+'"/></direction>';
     }
-    for(const it of m){
-      const info=DUR_INFO[it.ticks];
-      if(it.midi==null){
-        x+='<note><rest/><duration>'+it.ticks+'</duration><voice>1</voice><type>'+info.xml+'</type>'+(info.dot?'<dot/>':'')+'</note>';
-      } else {
-        const wm=inst.clefOct? it.midi : it.midi+tr;
-        const sp=midiToSpelling(wm,o.flats);
-        x+='<note><pitch><step>'+sp.step+'</step>'+(sp.alter?'<alter>'+sp.alter+'</alter>':'')+'<octave>'+sp.oct+'</octave></pitch>'+
-          '<duration>'+it.ticks+'</duration>'+
-          (it.tiePrev?'<tie type="stop"/>':'')+(it.tieNext?'<tie type="start"/>':'')+
-          '<voice>1</voice><type>'+info.xml+'</type>'+(info.dot?'<dot/>':'')+
-          ((it.tiePrev||it.tieNext)?'<notations>'+(it.tiePrev?'<tied type="stop"/>':'')+(it.tieNext?'<tied type="start"/>':'')+'</notations>':'')+
-          '</note>';
+    staves.forEach((st,si)=>{
+      if(si>0) x+='<backup><duration>'+tpm+'</duration></backup>';
+      const voice=si+1, staffTag=S>1?'<staff>'+(si+1)+'</staff>':'';
+      for(const it of st.ms[mi]){
+        const info=DUR_INFO[it.ticks];
+        if(it.midi==null){
+          x+='<note><rest/><duration>'+it.ticks+'</duration><voice>'+voice+'</voice><type>'+info.xml+'</type>'+(info.dot?'<dot/>':'')+staffTag+'</note>';
+        } else {
+          const wm=L.oct8? it.midi : it.midi+L.shift;
+          const sp=midiToSpelling(wm,o.flats);
+          x+='<note><pitch><step>'+sp.step+'</step>'+(sp.alter?'<alter>'+sp.alter+'</alter>':'')+'<octave>'+sp.oct+'</octave></pitch>'+
+            '<duration>'+it.ticks+'</duration>'+
+            (it.tiePrev?'<tie type="stop"/>':'')+(it.tieNext?'<tie type="start"/>':'')+
+            '<voice>'+voice+'</voice><type>'+info.xml+'</type>'+(info.dot?'<dot/>':'')+staffTag+
+            ((it.tiePrev||it.tieNext)?'<notations>'+(it.tiePrev?'<tied type="stop"/>':'')+(it.tieNext?'<tied type="start"/>':'')+'</notations>':'')+
+            '</note>';
+        }
       }
-    }
+    });
     x+='</measure>\n';
   });
   x+='</part>\n</score-partwise>\n';
@@ -736,13 +790,14 @@ function buildText(measures,o){
   const L=[];
   L.push('תמלול תווים: '+o.inst.name);
   L.push('קצב: '+o.bpm+' פעימות לדקה | משקל: '+o.ts.num+'/'+o.ts.den);
-  L.push(trNote(o.inst));
+  L.push(o.shift?trNote(o.inst):'התווים נכתבים כפי שהם נשמעים.');
+  if(o.layout&&o.layout.mode==='both') L.push('שתי חמשות: סול (מ-דו אמצעי ומעלה) ופה (מתחת).');
   L.push('');
   measures.forEach((m,i)=>{
     const parts=m.map(it=>{
       const nm=DUR_INFO[it.ticks].name;
       if(it.midi==null) return 'שקט ('+nm+')';
-      return noteLabel(it.midi+o.inst.tr,o.flats,o.solfege)+' ('+nm+')'+(it.tieNext?' ~':'');
+      return noteLabel(it.midi+o.shift,o.flats,o.solfege)+' ('+nm+')'+(it.tieNext?' ~':'');
     });
     L.push('תיבה '+(i+1)+':  '+parts.join('  |  '));
   });
@@ -762,7 +817,7 @@ const el={
   progText:$('#progText'), msg:$('#msg'), result:$('#result'), summary:$('#summary'),
   bpm:$('#bpm'), autoBpm:$('#autoBpm'), ts:$('#ts'), acc:$('#acc'), names:$('#names'),
   play:$('#play'), stop:$('#stop'), score:$('#score'), wrap:$('#scoreWrap'), list:$('#noteList'),
-  gate:$('#gate'), gateVal:$('#gateVal'), minNote:$('#minNote')
+  gate:$('#gate'), gateVal:$('#gateVal'), minNote:$('#minNote'), clefSel:$('#clefSel')
 };
 const state={file:null, url:null, notes:null, bpm:100, ts:{num:4,den:4}, flats:false, solfege:false,
   events:[], measures:[], clef:'treble', inst:INSTRUMENTS.piano, svgSize:null, base:'notes'};
@@ -857,6 +912,7 @@ function readControls(){
   state.bpm=b; el.bpm.value=b;
   const t=el.ts.value.split('/'); state.ts={num:+t[0],den:+t[1]};
   state.flats=el.acc.value==='flat'; state.solfege=el.names.value==='solfege';
+  state.clefChoice=el.clefSel.value;
 }
 function rebuild(){
   if(!state.notes) return;
@@ -864,7 +920,8 @@ function rebuild(){
   const tpm=state.ts.num*16/state.ts.den;
   state.events=quantize(state.notes,state.bpm);
   state.measures=buildMeasures(state.events,tpm);
-  state.clef=pickClef(state.inst,state.measures);
+  state.layout=computeLayout(state.inst,state.clefChoice,state.measures);
+  state.staves=buildStaves(state.measures,state.layout);
   const nNotes=state.events.filter(e=>!e.rest).length;
   const secs=state.notes[state.notes.length-1].end-state.notes[0].start;
   el.summary.innerHTML='';
@@ -872,9 +929,9 @@ function rebuild(){
     const s=document.createElement('span'); s.className='chip'; s.textContent=t; el.summary.appendChild(s);
   });
   drawScore();
-  el.list.textContent=buildText(state.measures,{inst:state.inst,bpm:state.bpm,ts:state.ts,flats:state.flats,solfege:state.solfege});
+  el.list.textContent=buildText(state.measures,{inst:state.inst,shift:state.layout.shift,layout:state.layout,bpm:state.bpm,ts:state.ts,flats:state.flats,solfege:state.solfege});
 }
-['change'].forEach(ev=>{ el.bpm.addEventListener(ev,rebuild); el.ts.addEventListener(ev,rebuild); el.acc.addEventListener(ev,rebuild); el.names.addEventListener(ev,rebuild); });
+['change'].forEach(ev=>{ el.bpm.addEventListener(ev,rebuild); el.ts.addEventListener(ev,rebuild); el.acc.addEventListener(ev,rebuild); el.names.addEventListener(ev,rebuild); el.clefSel.addEventListener(ev,rebuild); });
 el.autoBpm.addEventListener('click',()=>{ if(!state.notes) return; el.bpm.value=estimateBpm(state.notes); rebuild(); });
 
 /* --- ציור התווים (VexFlow) --- */
@@ -892,19 +949,23 @@ function drawScore(){
     host.innerHTML='<p class="msg" dir="rtl">לא הצלחתי לטעון את ספריית ציור התווים (נדרש חיבור לאינטרנט). אפשר עדיין להוריד קובצי MIDI ו-MusicXML ולראות את רשימת התווים כטקסט.</p>';
     return;
   }
-  const VF=Vex.Flow, ms=state.measures, inst=state.inst, clef=state.clef;
-  const restKey=clef==='bass'?'d/3':clef==='alto'?'c/4':'b/4';
+  const VF=Vex.Flow, ms=state.measures, L=state.layout, staves=state.staves, S=staves.length;
+  const restKeyFor=c=>c==='bass'?'d/3':c==='alto'?'c/4':'b/4';
   const avail=Math.max(300,el.wrap.clientWidth-24);
-  const clefW=(inst.clefOct&&clef==='treble')?68:56, tsW=34;
+  const clefW=(L.oct8&&L.clefs[0]==='treble'&&S===1)?68:56, tsW=34;
 
-  const mw=ms.map(m=>{
-    let w=34;
-    for(const it of m){
-      w+=22+Math.min(it.ticks*3,45);
-      if(it.midi!=null && midiToSpelling(it.midi+inst.tr,state.flats).acc) w+=11;
-      if(DUR_INFO[it.ticks].dot) w+=6;
-    }
-    return w;
+  const mw=ms.map((m,i)=>{
+    let best=0;
+    staves.forEach(st=>{
+      let w=34;
+      for(const it of st.ms[i]){
+        w+=22+Math.min(it.ticks*3,45);
+        if(it.midi!=null && midiToSpelling(it.midi+L.shift,state.flats).acc) w+=11;
+        if(DUR_INFO[it.ticks].dot) w+=6;
+      }
+      if(w>best) best=w;
+    });
+    return best;
   });
   const lines=[]; let cur=[], curW=0;
   ms.forEach((m,i)=>{
@@ -915,12 +976,34 @@ function drawScore(){
   });
   if(cur.length) lines.push({items:cur,w:curW});
 
-  const lineH=170, H=lines.length*lineH+30, W=Math.max(avail,...lines.map(l=>l.w))+16;
+  const staffGap=100, lineH=S===1?170:300;
+  const H=lines.length*lineH+30, W=Math.max(avail,...lines.map(l=>l.w))+16;
   const renderer=new VF.Renderer(host,VF.Renderer.Backends.SVG);
   renderer.resize(W,H);
   const ctx=renderer.getContext();
-  const lineOf={}, noteObjs=ms.map(()=>[]);
+  const lineOf={}, noteObjs=staves.map(()=>ms.map(()=>[]));
   const tsStr=state.ts.num+'/'+state.ts.den;
+  const mkNotes=(si,i)=>{
+    const clef=staves[si].clef;
+    return staves[si].ms[i].map(it=>{
+      const info=DUR_INFO[it.ticks];
+      const dur=info.v+(info.dot?'d':'')+(it.midi==null?'r':'');
+      let sn;
+      if(it.midi==null){
+        sn=new VF.StaveNote({clef:clef,keys:[restKeyFor(clef)],duration:dur});
+      } else {
+        const sp=midiToSpelling(it.midi+L.shift,state.flats);
+        sn=new VF.StaveNote({clef:clef,keys:[sp.key],duration:dur,auto_stem:true});
+        if(sp.acc) addAcc(sn,sp.acc);
+      }
+      if(info.dot) addDot(sn);
+      return sn;
+    });
+  };
+  const mkVoice=notes=>{
+    const v=new VF.Voice({num_beats:state.ts.num,beat_value:state.ts.den}).setMode(VF.Voice.Mode.SOFT);
+    v.addTickables(notes); return v;
+  };
 
   try{
     lines.forEach((ln,li)=>{
@@ -929,50 +1012,60 @@ function drawScore(){
       let x=8; const y=li*lineH+10;
       ln.items.forEach((mi,k)=>{
         const i=mi.i, w=mi.w*scale; lineOf[i]=li;
-        const stave=new VF.Stave(x,y,w);
-        if(k===0){
-          stave.addClef(clef,'default',(inst.clefOct&&clef==='treble')?'8vb':undefined);
-          if(li===0) stave.addTimeSignature(tsStr);
-          if(i>0 && typeof stave.setMeasure==='function') stave.setMeasure(i+1);
-        }
-        stave.setContext(ctx).draw();
-        const notes=ms[i].map(it=>{
-          const info=DUR_INFO[it.ticks];
-          const dur=info.v+(info.dot?'d':'')+(it.midi==null?'r':'');
-          let sn;
-          if(it.midi==null){
-            sn=new VF.StaveNote({clef:clef,keys:[restKey],duration:dur});
-          } else {
-            const sp=midiToSpelling(it.midi+inst.tr,state.flats);
-            sn=new VF.StaveNote({clef:clef,keys:[sp.key],duration:dur,auto_stem:true});
-            if(sp.acc) addAcc(sn,sp.acc);
+        const sv=staves.map((st,si)=>{
+          const stave=new VF.Stave(x,y+si*staffGap,w);
+          if(k===0){
+            stave.addClef(st.clef,'default',(L.oct8&&st.clef==='treble')?'8vb':undefined);
+            if(li===0) stave.addTimeSignature(tsStr);
+            if(i>0 && typeof stave.setMeasure==='function') stave.setMeasure(i+1);
           }
-          if(info.dot) addDot(sn);
-          return sn;
+          stave.setContext(ctx).draw();
+          return stave;
         });
-        const voice=new VF.Voice({num_beats:state.ts.num,beat_value:state.ts.den}).setMode(VF.Voice.Mode.SOFT);
-        voice.addTickables(notes);
-        let beams=[]; try{ beams=VF.Beam.generateBeams(notes); }catch(e){}
-        new VF.Formatter().joinVoices([voice]).formatToStave([voice],stave);
-        voice.draw(ctx,stave);
-        beams.forEach(b=>b.setContext(ctx).draw());
-        noteObjs[i]=notes;
+        const notesBy=staves.map((st,si)=>mkNotes(si,i));
+        const voices=notesBy.map(mkVoice);
+        if(S===1){
+          new VF.Formatter().joinVoices([voices[0]]).formatToStave([voices[0]],sv[0]);
+        } else {
+          const fw=Math.max(40,sv[0].getNoteEndX()-sv[0].getNoteStartX()-10);
+          const f=new VF.Formatter();
+          voices.forEach(v=>f.joinVoices([v]));
+          f.format(voices,fw);
+        }
+        voices.forEach((v,si)=>{
+          v.draw(ctx,sv[si]);
+          let beams=[]; try{ beams=VF.Beam.generateBeams(notesBy[si]); }catch(e){}
+          beams.forEach(b=>b.setContext(ctx).draw());
+          noteObjs[si][i]=notesBy[si];
+        });
+        if(S===2){
+          try{
+            const T=VF.StaveConnector.type;
+            if(k===0){
+              new VF.StaveConnector(sv[0],sv[1]).setType(T.BRACE).setContext(ctx).draw();
+              new VF.StaveConnector(sv[0],sv[1]).setType(T.SINGLE_LEFT).setContext(ctx).draw();
+            }
+            new VF.StaveConnector(sv[0],sv[1]).setType(T.SINGLE_RIGHT).setContext(ctx).draw();
+          }catch(e){ console.warn('connector',e); }
+        }
         x+=w;
       });
     });
-    const flat=[]; ms.forEach((m,i)=>m.forEach((it,k)=>flat.push({i:i,k:k})));
-    flat.forEach((p,idx)=>{
-      const it=ms[p.i][p.k]; if(!it.tieNext) return;
-      const q=flat[idx+1]; if(!q) return;
-      const a=noteObjs[p.i][p.k], b=noteObjs[q.i][q.k];
-      try{
-        if(lineOf[p.i]===lineOf[q.i]){
-          new VF.StaveTie({first_note:a,last_note:b,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
-        } else {
-          new VF.StaveTie({first_note:a,last_note:null,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
-          new VF.StaveTie({first_note:null,last_note:b,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
-        }
-      }catch(e){}
+    staves.forEach((st,si)=>{
+      const flat=[]; st.ms.forEach((m,i)=>m.forEach((it,k)=>flat.push({i:i,k:k})));
+      flat.forEach((p,idx)=>{
+        const it=st.ms[p.i][p.k]; if(!it.tieNext) return;
+        const q=flat[idx+1]; if(!q) return;
+        const a=noteObjs[si][p.i][p.k], b=noteObjs[si][q.i][q.k];
+        try{
+          if(lineOf[p.i]===lineOf[q.i]){
+            new VF.StaveTie({first_note:a,last_note:b,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
+          } else {
+            new VF.StaveTie({first_note:a,last_note:null,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
+            new VF.StaveTie({first_note:null,last_note:b,first_indices:[0],last_indices:[0]}).setContext(ctx).draw();
+          }
+        }catch(e){}
+      });
     });
   }catch(err){
     console.error(err);
@@ -1019,7 +1112,7 @@ function saveBlob(name,blob){
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
 }
-function opts(){ return {inst:state.inst,clef:state.clef,bpm:state.bpm,ts:state.ts,flats:state.flats,solfege:state.solfege,title:state.base}; }
+function opts(){ return {inst:state.inst,layout:state.layout,staves:state.staves,shift:state.layout.shift,bpm:state.bpm,ts:state.ts,flats:state.flats,solfege:state.solfege,title:state.base}; }
 $('#dlMidi').addEventListener('click',()=>{
   if(!state.events.length) return;
   emit('download',{format:'midi'});
