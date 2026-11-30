@@ -308,11 +308,11 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
   <p class="muted">ניגונים שאושרו לפרסום. אפשר להאזין, ואפשר לתמלל כל ניגון לתווים. כדי להוסיף ניגון, עברו לאיזור האישי.</p>
   <datalist id="dlOwner"></datalist><datalist id="dlType"></datalist><datalist id="dlPerf"></datalist>
   <div class="card">
+    <input type="search" id="fText" placeholder="🔍 חיפוש ניגון לפי שם, מחבר, קטגוריה או מבצע..." aria-label="חיפוש ניגונים" style="width:100%;font-size:1.05rem;padding:12px 14px;margin-bottom:12px;box-sizing:border-box">
     <div class="controls" id="tuneFilters">
       <label>של מי <select id="fOwner"><option value="">הכול</option></select></label>
       <label>איזה ניגון <select id="fType"><option value="">הכול</option></select></label>
       <label>מי המבצע <select id="fPerf"><option value="">הכול</option></select></label>
-      <label>חיפוש <input type="text" id="fText" placeholder="שם, מחבר..."></label>
     </div>
     <div id="tunesList"></div>
   </div>
@@ -1664,9 +1664,10 @@ async function refreshCats(){ const r=await sb.from('tunes').select('cat_owner,c
 function renderTunes(){
   const box=$('#tunesList'); box.textContent='';
   const o=$('#fOwner').value, t=$('#fType').value, p=$('#fPerf').value, q=$('#fText').value.trim().toLowerCase();
-  const rows=allTunes.filter(r=>(!o||r.cat_owner===o)&&(!t||r.cat_type===t)&&(!p||r.cat_performer===p)&&(!q||[r.title,r.composer,r.notes,r.uploader_name].join(' ').toLowerCase().includes(q)));
+  const rows=allTunes.filter(r=>(!o||r.cat_owner===o)&&(!t||r.cat_type===t)&&(!p||r.cat_performer===p)&&(!q||[r.title,r.composer,r.notes,r.uploader_name,r.cat_owner,r.cat_type,r.cat_performer,r.tune_year].join(' ').toLowerCase().includes(q)));
   if(!allTunes.length){ emptyMsg(box,'עדיין אין ניגונים בספרייה.'); return; }
   if(!rows.length){ emptyMsg(box,'לא נמצאו ניגונים לפי הסינון.'); return; }
+  if(q||o||t||p){ const c=document.createElement('p'); c.className='muted'; c.style.margin='0 0 6px'; c.textContent='נמצאו '+rows.length+' ניגונים'; box.appendChild(c); }
   rows.forEach(row=>{ const d=tuneCard(row,[]); d.querySelector('.acts').append(listenBtn(row,d),transcribeBtn(row)); box.appendChild(d); });
 }
 ['#fOwner','#fType','#fPerf'].forEach(i=>$(i).addEventListener('change',renderTunes));
