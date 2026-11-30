@@ -363,6 +363,9 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
     <p class="muted" style="margin-top:0">אפשר להעלות ניגון (קובץ שמע עד 30MB). הוא יופיע בספריית הניגונים אחרי שהמנהלת תאשר אותו.</p>
     <form id="tuneForm" class="controls" onsubmit="return false">
       <label>שם הניגון <input type="text" id="tuneTitle" maxlength="100" placeholder="למשל: ניגון הכנה"></label>
+      <label>מחבר / מלחין <input type="text" id="tuneComposer" maxlength="100"></label>
+      <label>שנה <input type="text" id="tuneYear" maxlength="30" placeholder="למשל: 1950"></label>
+      <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="tuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
       <label>קובץ <input type="file" id="tuneFile" accept="audio/*"></label>
       <button class="small" id="tuneSend" type="button">העלאה</button>
     </form>
@@ -419,6 +422,9 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <h3 class="sub" style="margin-top:0">העלאת ניגון לספרייה</h3>
       <form class="controls" onsubmit="return false">
         <label>שם הניגון <input type="text" id="admTuneTitle" maxlength="100"></label>
+      <label>מחבר / מלחין <input type="text" id="admTuneComposer" maxlength="100"></label>
+      <label>שנה <input type="text" id="admTuneYear" maxlength="30" placeholder="למשל: 1950"></label>
+      <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="admTuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
         <label>קובץ <input type="file" id="admTuneFile" accept="audio/*"></label>
         <button class="small" id="admTuneSend" type="button">העלאה ופרסום</button>
       </form>
@@ -1623,7 +1629,10 @@ function tuneCard(row,acts){
   const a=document.createElement('div'); a.className='acts'; acts.forEach(x=>a.appendChild(x));
   const m=document.createElement('div'); m.className='m';
   m.textContent=(row.uploader_name?row.uploader_name+' · ':'')+fdt(row.created_at)+' · '+sizeMB(row.size_bytes);
-  d.append(t,a,m); return d;
+  d.append(t,a,m);
+  const det=[row.composer?'מחבר/מלחין: '+row.composer:'',row.tune_year?'שנה: '+row.tune_year:''].filter(Boolean).join(' · ');
+  if(det||row.notes){ const x=document.createElement('div'); x.className='m'; x.style.whiteSpace='pre-wrap'; x.textContent=det+(det&&row.notes?'\n':'')+(row.notes||''); d.appendChild(x); }
+  return d;
 }
 function statusChip(st){ const c=document.createElement('span'); const x=TUNE_ST[st]||[st,'']; c.className='chip '+x[1]; c.textContent=x[0]; return c; }
 function emptyMsg(box,text){ const p=document.createElement('p'); p.className='muted'; p.style.margin='0'; p.textContent=text; box.appendChild(p); }
@@ -1669,18 +1678,19 @@ $(ids.send).addEventListener('click',async()=>{
   const path=user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
   const up=await sb.storage.from('tunes').upload(path,f,{contentType:f.type||'audio/mpeg',upsert:false});
   if(up.error){ btn.disabled=false; say(msg,'ההעלאה נכשלה. נסו שוב.','error'); console.error(up.error); return; }
-  const row={title:title,file_path:path,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
+  const g=k=>$('#'+ids.pre+k).value.trim()||null;
+  const row={title:title,composer:g('Composer'),tune_year:g('Year'),notes:g('Notes'),file_path:path,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
   if(isAdmin) row.approved_at=new Date().toISOString();
   const ins=await sb.from('tunes').insert(row);
   btn.disabled=false;
   if(ins.error){ await sb.storage.from('tunes').remove([path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
-  $(ids.title).value=''; $(ids.file).value='';
+  $(ids.title).value=''; $(ids.file).value=''; ['Composer','Year','Notes'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
   say(msg,isAdmin?'הניגון פורסם בספרייה.':'הניגון נשלח. הוא יופיע בספרייה אחרי אישור המנהלת.','ok');
   after();
 });
 }
-wireTuneUpload({send:'#tuneSend',msg:'#tuneMsg',title:'#tuneTitle',file:'#tuneFile'},()=>loadMyTunes());
-wireTuneUpload({send:'#admTuneSend',msg:'#admTuneMsg',title:'#admTuneTitle',file:'#admTuneFile'},()=>loadAdminTunes(false));
+wireTuneUpload({send:'#tuneSend',msg:'#tuneMsg',title:'#tuneTitle',file:'#tuneFile',pre:'tune'},()=>loadMyTunes());
+wireTuneUpload({send:'#admTuneSend',msg:'#admTuneMsg',title:'#admTuneTitle',file:'#admTuneFile',pre:'admTune'},()=>loadAdminTunes(false));
 
 async function loadAdminTunes(quiet){
   const box=$('#admTunes');
