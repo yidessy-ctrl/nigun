@@ -306,7 +306,16 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
 <section id="tunesView" hidden>
   <h2>ניגונים</h2>
   <p class="muted">ניגונים שאושרו לפרסום. אפשר להאזין, ואפשר לתמלל כל ניגון לתווים. כדי להוסיף ניגון, עברו לאיזור האישי.</p>
-  <div class="card"><div id="tunesList"></div></div>
+  <datalist id="dlOwner"></datalist><datalist id="dlType"></datalist><datalist id="dlPerf"></datalist>
+  <div class="card">
+    <div class="controls" id="tuneFilters">
+      <label>של מי <select id="fOwner"><option value="">הכול</option></select></label>
+      <label>איזה ניגון <select id="fType"><option value="">הכול</option></select></label>
+      <label>מי המבצע <select id="fPerf"><option value="">הכול</option></select></label>
+      <label>חיפוש <input type="text" id="fText" placeholder="שם, מחבר..."></label>
+    </div>
+    <div id="tunesList"></div>
+  </div>
 </section>
 
 <section id="authView" class="card narrow" hidden>
@@ -363,6 +372,10 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
     <p class="muted" style="margin-top:0">אפשר להעלות ניגון (קובץ שמע עד 30MB). הוא יופיע בספריית הניגונים אחרי שהמנהלת תאשר אותו.</p>
     <form id="tuneForm" class="controls" onsubmit="return false">
       <label>שם הניגון <input type="text" id="tuneTitle" maxlength="100" placeholder="למשל: ניגון הכנה"></label>
+      
+      <label>של מי הניגון <input type="text" id="tuneOwner" maxlength="80" list="dlOwner" placeholder="למשל: אדמו״ר הזקן"></label>
+      <label>איזה ניגון <input type="text" id="tuneType" maxlength="80" list="dlType" placeholder="למשל: ניגון דבקות"></label>
+      <label>מי המבצע <input type="text" id="tunePerformer" maxlength="80" list="dlPerf" placeholder="למשל: מקהלת ..."></label>
       <label>מחבר / מלחין <input type="text" id="tuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="tuneYear" maxlength="30" placeholder="למשל: 1950"></label>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="tuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
@@ -422,6 +435,10 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <h3 class="sub" style="margin-top:0">העלאת ניגון לספרייה</h3>
       <form class="controls" onsubmit="return false">
         <label>שם הניגון <input type="text" id="admTuneTitle" maxlength="100"></label>
+      
+      <label>של מי הניגון <input type="text" id="admTuneOwner" maxlength="80" list="dlOwner" placeholder="למשל: אדמו״ר הזקן"></label>
+      <label>איזה ניגון <input type="text" id="admTuneType" maxlength="80" list="dlType" placeholder="למשל: ניגון דבקות"></label>
+      <label>מי המבצע <input type="text" id="admTunePerformer" maxlength="80" list="dlPerf" placeholder="למשל: מקהלת ..."></label>
       <label>מחבר / מלחין <input type="text" id="admTuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="admTuneYear" maxlength="30" placeholder="למשל: 1950"></label>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="admTuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
@@ -1514,7 +1531,7 @@ sb.auth.onAuthStateChange((ev,session)=>{
 
 /* --- האיזור האישי --- */
 function loadAccount(){
-  loadMyTunes();
+  loadMyTunes(); refreshCats();
   if(!user) return;
   const md=user.user_metadata||{};
   $('#accountEmail').textContent=user.email||'';
@@ -1630,6 +1647,8 @@ function tuneCard(row,acts){
   const m=document.createElement('div'); m.className='m';
   m.textContent=(row.uploader_name?row.uploader_name+' · ':'')+fdt(row.created_at)+' · '+sizeMB(row.size_bytes);
   d.append(t,a,m);
+  const cs=[row.cat_owner,row.cat_type,row.cat_performer].filter(Boolean);
+  if(cs.length){ const w=document.createElement('div'); w.style.cssText='grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px'; [['של: ',row.cat_owner],['',row.cat_type],['מבצע: ',row.cat_performer]].forEach(c=>{ if(c[1]){ const ch=document.createElement('span'); ch.className='chip'; ch.textContent=c[0]+c[1]; w.appendChild(ch); } }); d.insertBefore(w,d.children[2]); }
   const det=[row.composer?'מחבר/מלחין: '+row.composer:'',row.tune_year?'שנה: '+row.tune_year:''].filter(Boolean).join(' · ');
   if(det||row.notes){ const x=document.createElement('div'); x.className='m'; x.style.whiteSpace='pre-wrap'; x.textContent=det+(det&&row.notes?'\n':'')+(row.notes||''); d.appendChild(x); }
   return d;
@@ -1637,13 +1656,28 @@ function tuneCard(row,acts){
 function statusChip(st){ const c=document.createElement('span'); const x=TUNE_ST[st]||[st,'']; c.className='chip '+x[1]; c.textContent=x[0]; return c; }
 function emptyMsg(box,text){ const p=document.createElement('p'); p.className='muted'; p.style.margin='0'; p.textContent=text; box.appendChild(p); }
 
+let allTunes=[];
+function fillSel(sel,vals){ const cur=sel.value; while(sel.options.length>1) sel.remove(1); vals.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); }); sel.value=vals.includes(cur)?cur:''; }
+function uniq(rows,k){ return [...new Set(rows.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he')); }
+function fillDl(rows){ [['#dlOwner','cat_owner'],['#dlType','cat_type'],['#dlPerf','cat_performer']].forEach(a=>{ const dl=$(a[0]); dl.textContent=''; uniq(rows,a[1]).forEach(v=>{ const o=document.createElement('option'); o.value=v; dl.appendChild(o); }); }); }
+async function refreshCats(){ const r=await sb.from('tunes').select('cat_owner,cat_type,cat_performer').eq('status','approved').limit(1000); if(!r.error&&r.data) fillDl(r.data); }
+function renderTunes(){
+  const box=$('#tunesList'); box.textContent='';
+  const o=$('#fOwner').value, t=$('#fType').value, p=$('#fPerf').value, q=$('#fText').value.trim().toLowerCase();
+  const rows=allTunes.filter(r=>(!o||r.cat_owner===o)&&(!t||r.cat_type===t)&&(!p||r.cat_performer===p)&&(!q||[r.title,r.composer,r.notes,r.uploader_name].join(' ').toLowerCase().includes(q)));
+  if(!allTunes.length){ emptyMsg(box,'עדיין אין ניגונים בספרייה.'); return; }
+  if(!rows.length){ emptyMsg(box,'לא נמצאו ניגונים לפי הסינון.'); return; }
+  rows.forEach(row=>{ const d=tuneCard(row,[]); d.querySelector('.acts').append(listenBtn(row,d),transcribeBtn(row)); box.appendChild(d); });
+}
+['#fOwner','#fType','#fPerf'].forEach(i=>$(i).addEventListener('change',renderTunes));
+$('#fText').addEventListener('input',renderTunes);
 async function loadTunes(){
   const box=$('#tunesList'); if(!user) return;
   const r=await sb.from('tunes').select('*').eq('status','approved').order('approved_at',{ascending:false}).limit(500);
-  box.textContent='';
   if(r.error){ box.textContent='לא הצלחנו לטעון את הניגונים.'; console.error(r.error); return; }
-  if(!r.data.length){ emptyMsg(box,'עדיין אין ניגונים בספרייה.'); return; }
-  r.data.forEach(row=>{ const d=tuneCard(row,[]); const acts=d.querySelector('.acts'); acts.append(listenBtn(row,d),transcribeBtn(row)); box.appendChild(d); });
+  allTunes=r.data;
+  fillSel($('#fOwner'),uniq(allTunes,'cat_owner')); fillSel($('#fType'),uniq(allTunes,'cat_type')); fillSel($('#fPerf'),uniq(allTunes,'cat_performer'));
+  fillDl(allTunes); renderTunes();
 }
 async function loadMyTunes(){
   const box=$('#myTunes'); if(!user) return;
@@ -1679,12 +1713,12 @@ $(ids.send).addEventListener('click',async()=>{
   const up=await sb.storage.from('tunes').upload(path,f,{contentType:f.type||'audio/mpeg',upsert:false});
   if(up.error){ btn.disabled=false; say(msg,'ההעלאה נכשלה. נסו שוב.','error'); console.error(up.error); return; }
   const g=k=>$('#'+ids.pre+k).value.trim()||null;
-  const row={title:title,composer:g('Composer'),tune_year:g('Year'),notes:g('Notes'),file_path:path,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
+  const row={title:title,composer:g('Composer'),cat_owner:g('Owner'),cat_type:g('Type'),cat_performer:g('Performer'),tune_year:g('Year'),notes:g('Notes'),file_path:path,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
   if(isAdmin) row.approved_at=new Date().toISOString();
   const ins=await sb.from('tunes').insert(row);
   btn.disabled=false;
   if(ins.error){ await sb.storage.from('tunes').remove([path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
-  $(ids.title).value=''; $(ids.file).value=''; ['Composer','Year','Notes'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
+  $(ids.title).value=''; $(ids.file).value=''; ['Composer','Year','Notes','Owner','Type','Performer'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
   say(msg,isAdmin?'הניגון פורסם בספרייה.':'הניגון נשלח. הוא יופיע בספרייה אחרי אישור המנהלת.','ok');
   after();
 });
@@ -1696,6 +1730,7 @@ async function loadAdminTunes(quiet){
   const box=$('#admTunes');
   const r=await sb.from('tunes').select('*').order('created_at',{ascending:false}).limit(500);
   if(r.error){ console.error(r.error); return; }
+  fillDl(r.data.filter(x=>x.status==='approved'));
   const data=r.data.slice().sort((a,b)=>(b.status==='pending')-(a.status==='pending'));
   const pend=data.filter(x=>x.status==='pending').length;
   $('#tabTunBtn').textContent='ניגונים'+(pend?' ('+pend+' ממתינים)':'');
@@ -1715,6 +1750,13 @@ async function loadAdminTunes(quiet){
     if(row.status!=='approved') acts.append(mkBtn('אישור ופרסום','',()=>setSt(row,'approved')));
     if(row.status==='pending') acts.append(mkBtn('דחייה','danger',()=>setSt(row,'rejected')));
     if(row.status==='approved') acts.append(mkBtn('הסרה מהספרייה','',()=>setSt(row,'rejected')));
+    acts.append(mkBtn('עריכת קטגוריות','',async()=>{
+      const o=prompt('של מי הניגון?',row.cat_owner||''); if(o===null) return;
+      const t=prompt('איזה ניגון?',row.cat_type||''); if(t===null) return;
+      const pf=prompt('מי המבצע?',row.cat_performer||''); if(pf===null) return;
+      const x=await sb.from('tunes').update({cat_owner:o.trim()||null,cat_type:t.trim()||null,cat_performer:pf.trim()||null}).eq('id',row.id);
+      if(x.error){ toast('העדכון נכשל'); console.error(x.error); return; } toast('נשמר'); refresh();
+    }));
     acts.append(mkBtn('מחיקה','danger',()=>removeTune(row,refresh)));
     box.appendChild(d);
   });
