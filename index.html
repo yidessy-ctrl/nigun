@@ -415,6 +415,15 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
   </div>
   <div id="tabTun" hidden>
     <div class="card"><p class="muted" style="margin-top:0">ניגונים שהועלו. אלה שממתינים לאישור מופיעים ראשונים. רק ניגונים מאושרים נראים לכולם.</p><div id="admTunes"></div></div>
+    <div class="card">
+      <h3 class="sub" style="margin-top:0">העלאת ניגון לספרייה</h3>
+      <form class="controls" onsubmit="return false">
+        <label>שם הניגון <input type="text" id="admTuneTitle" maxlength="100"></label>
+        <label>קובץ <input type="file" id="admTuneFile" accept="audio/*"></label>
+        <button class="small" id="admTuneSend" type="button">העלאה ופרסום</button>
+      </form>
+      <p id="admTuneMsg" class="st" role="status"></p>
+    </div>
   </div>
   <p class="meta">התאריכים והשעות לפי שעון ישראל. "מבקרים" נספרים לפי דפדפן, כך שאותו אדם בכמה מכשירים נספר כמה פעמים.</p>
 </section>
@@ -1647,14 +1656,15 @@ async function removeTune(row,after){
   await sb.storage.from('tunes').remove([row.file_path]);
   toast('נמחק'); if(after) after();
 }
-$('#tuneSend').addEventListener('click',async()=>{
-  const msg=$('#tuneMsg'), title=$('#tuneTitle').value.trim(), f=$('#tuneFile').files[0];
+function wireTuneUpload(ids,after){
+$(ids.send).addEventListener('click',async()=>{
+  const msg=$(ids.msg), title=$(ids.title).value.trim(), f=$(ids.file).files[0];
   if(!user) return;
   if(!title){ say(msg,'כתבו שם לניגון.','error'); return; }
   if(!f){ say(msg,'בחרו קובץ שמע.','error'); return; }
   if(f.size>TUNE_MAX){ say(msg,'הקובץ גדול מדי. המקסימום הוא 30MB.','error'); return; }
   if(f.type && !/^audio\//.test(f.type)){ say(msg,'אפשר להעלות רק קובצי שמע.','error'); return; }
-  const btn=$('#tuneSend'); btn.disabled=true; say(msg,'מעלה...');
+  const btn=$(ids.send); btn.disabled=true; say(msg,'מעלה...');
   const ext=((f.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp3').slice(0,5);
   const path=user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
   const up=await sb.storage.from('tunes').upload(path,f,{contentType:f.type||'audio/mpeg',upsert:false});
@@ -1664,10 +1674,13 @@ $('#tuneSend').addEventListener('click',async()=>{
   const ins=await sb.from('tunes').insert(row);
   btn.disabled=false;
   if(ins.error){ await sb.storage.from('tunes').remove([path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
-  $('#tuneTitle').value=''; $('#tuneFile').value='';
+  $(ids.title).value=''; $(ids.file).value='';
   say(msg,isAdmin?'הניגון פורסם בספרייה.':'הניגון נשלח. הוא יופיע בספרייה אחרי אישור המנהלת.','ok');
-  loadMyTunes();
+  after();
 });
+}
+wireTuneUpload({send:'#tuneSend',msg:'#tuneMsg',title:'#tuneTitle',file:'#tuneFile'},()=>loadMyTunes());
+wireTuneUpload({send:'#admTuneSend',msg:'#admTuneMsg',title:'#admTuneTitle',file:'#admTuneFile'},()=>loadAdminTunes(false));
 
 async function loadAdminTunes(quiet){
   const box=$('#admTunes');
