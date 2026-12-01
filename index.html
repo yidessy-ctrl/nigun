@@ -378,6 +378,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <label>מי המבצע <input type="text" id="tunePerformer" maxlength="80" list="dlPerf" placeholder="למשל: מקהלת ..."></label>
       <label>מחבר / מלחין <input type="text" id="tuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="tuneYear" maxlength="30" placeholder="למשל: 1950"></label>
+      <label style="flex-basis:100%">קובץ תווים של הניגון (לא חובה: PDF, תמונה, MusicXML או MIDI, עד 15MB) <input type="file" id="tuneScore" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.xml,.musicxml,.mxl,image/*,application/pdf"></label>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="tuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
       <label>קובץ <input type="file" id="tuneFile" accept="audio/*"></label>
       <button class="small" id="tuneSend" type="button">העלאה</button>
@@ -441,6 +442,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <label>מי המבצע <input type="text" id="admTunePerformer" maxlength="80" list="dlPerf" placeholder="למשל: מקהלת ..."></label>
       <label>מחבר / מלחין <input type="text" id="admTuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="admTuneYear" maxlength="30" placeholder="למשל: 1950"></label>
+      <label style="flex-basis:100%">קובץ תווים של הניגון (לא חובה: PDF, תמונה, MusicXML או MIDI, עד 15MB) <input type="file" id="admTuneScore" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.xml,.musicxml,.mxl,image/*,application/pdf"></label>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="admTuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
         <label>קובץ <input type="file" id="admTuneFile" accept="audio/*"></label>
         <button class="small" id="admTuneSend" type="button">העלאה ופרסום</button>
@@ -639,11 +641,48 @@ async function analyzeSignal(mono, sr0, inst, opts, onProgress){
     if(i%150===0){ if(onProgress) onProgress(i/nF); await tick(); }
   }
   if(onProgress) onProgress(1);
-  const notes=framesToNotes(pitch,rms,hopSec,opts.minNoteMs);
-  return {notes, hopSec, frames:nF};
+  fixOctaves(pitch);
+  const tuning=estimateTuning(pitch);
+  if(tuning) for(let i=0;i<nF;i++) if(pitch[i]===pitch[i]) pitch[i]-=tuning/100;
+  // מעטפת אנרגיה בחלון קצר, לזיהוי תחילת צלילים חוזרים
+  const env=new Float32Array(nF), ew=Math.max(8,hop,Math.ceil(tauMax));
+  for(let i=0;i<nF;i++){
+    const c=pad+i*hop+Math.floor(hop/2)+(W>>1)-(ew>>1); let s2=0;
+    for(let j=0;j<ew;j++){ const v=buf[c+j]||0; s2+=v*v; }
+    env[i]=Math.sqrt(s2/ew);
+  }
+  const notes=framesToNotes(pitch,rms,hopSec,opts.minNoteMs,env);
+  return {notes, hopSec, frames:nF, tuningCents:Math.round(tuning)};
 }
 
-function framesToNotes(pitch,rms,hopSec,minNoteMs){
+/* תיקון קפיצות אוקטבה בודדות (טעות נפוצה בזיהוי גובה) */
+const SPLIT_DIP=0.5, SPLIT_RISE=1.8;
+function fixOctaves(pitch){
+  const n=pitch.length, out=Float32Array.from(pitch);
+  for(let i=0;i<n;i++){
+    const p=pitch[i]; if(!(p===p)) continue;
+    const nb=[]; for(let k=i-3;k<=i+3;k++) if(k!==i&&k>=0&&k<n&&pitch[k]===pitch[k]) nb.push(pitch[k]);
+    if(nb.length<4) continue;
+    nb.sort((a,b)=>a-b); const m=nb[nb.length>>1];
+    const near=nb.filter(v=>Math.abs(v-m)<1).length;
+    if(near<nb.length*0.7) continue;
+    for(const sh of [12,-12,24,-24]) if(Math.abs(p-sh-m)<0.8){ out[i]=p-sh; break; }
+  }
+  pitch.set(out);
+}
+/* כיוון ההקלטה: כמה סנטים היא סוטה מכיוון תקני (A=440). מחזיר 0 אם אין עדות ברורה */
+function estimateTuning(pitch){
+  let c=0,s=0,n=0;
+  for(let i=0;i<pitch.length;i++){ const p=pitch[i]; if(!(p===p)) continue; const f=p-Math.round(p), a=2*Math.PI*f; c+=Math.cos(a); s+=Math.sin(a); n++; }
+  if(n<15) return 0;
+  const R=Math.sqrt(c*c+s*s)/n;
+  if(R<0.45) return 0;
+  const off=Math.atan2(s,c)/(2*Math.PI)*100;
+  return Math.abs(off)<8?0:off;
+}
+
+function framesToNotes(pitch,rms,hopSec,minNoteMs,env){
+  env=env||rms;
   const n=pitch.length, minF=Math.max(2,Math.round(minNoteMs/1000/hopSec));
   const q=new Int16Array(n).fill(-1);
   for(let i=0;i<n;i++) if(pitch[i]>=0) q[i]=Math.round(pitch[i]);
@@ -687,20 +726,20 @@ function framesToNotes(pitch,rms,hopSec,minNoteMs){
   }
   const notes=[];
   for(const r of runs){
-    let s=r.s, peak=rms[s], valley=Infinity, vIdx=-1, dipped=false;
+    let s=r.s, peak=env[s], valley=Infinity, vIdx=-1, dipped=false;
     const push=(a,b)=>{
       if(b-a+1<minF) return;
       let sum=0; for(let i=a;i<=b;i++) sum+=rms[i];
       notes.push({start:a*hopSec,end:(b+1)*hopSec,midi:r.p,vel:sum/(b-a+1)});
     };
     for(let i=r.s+1;i<=r.e;i++){
-      const v=rms[i];
+      const v=env[i];
       if(!dipped){
         if(v>peak) peak=v;
-        else if(v<peak*0.5){ dipped=true; valley=v; vIdx=i; }
+        else if(v<peak*SPLIT_DIP){ dipped=true; valley=v; vIdx=i; }
       } else {
         if(v<valley){ valley=v; vIdx=i; }
-        if(v>valley*1.8){
+        if(v>valley*SPLIT_RISE){
           if(vIdx-s>=minF){ push(s,vIdx-1); s=vIdx; }
           peak=v; dipped=false; valley=Infinity;
         }
@@ -1614,7 +1653,7 @@ async function loadMine(){
 
 
 /* --- ספריית ניגונים --- */
-const TUNE_MAX=30*1024*1024;
+const TUNE_MAX=30*1024*1024, SCORE_MAX=15*1024*1024;
 const TUNE_ST={pending:['ממתין לאישור','st-pending'],approved:['אושר ופורסם','st-approved'],rejected:['נדחה','st-rejected']};
 function sizeMB(n){ return (n/1048576).toFixed(1)+' MB'; }
 function mkBtn(text,cls,fn){ const b=document.createElement('button'); b.type='button'; b.className='small'+(cls?' '+cls:''); b.textContent=text; b.addEventListener('click',()=>fn(b)); return b; }
@@ -1627,6 +1666,33 @@ function listenBtn(row,card){
     if(r.error||!r.data){ toast('לא הצלחנו לטעון את הניגון'); console.error(r.error); return; }
     const a=document.createElement('audio'); a.controls=true; a.autoplay=true; a.src=r.data.signedUrl||r.data.signedURL; card.appendChild(a);
   });
+}
+function scoreBtn(row){
+  return mkBtn('📄 תווים','',async b=>{
+    b.disabled=true;
+    const r=await sb.storage.from('tunes').createSignedUrl(row.score_path,3600);
+    b.disabled=false;
+    if(r.error||!r.data){ toast('לא הצלחנו לפתוח את קובץ התווים'); console.error(r.error); return; }
+    window.open(r.data.signedUrl||r.data.signedURL,'_blank','noopener');
+  });
+}
+function addScoreBtn(row,after){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.xml,.musicxml,.mxl,image/*,application/pdf'; inp.hidden=true;
+  const b=mkBtn(row.score_path?'החלפת קובץ תווים':'הוספת קובץ תווים','',()=>inp.click());
+  inp.addEventListener('change',async()=>{
+    const f=inp.files[0]; if(!f) return;
+    if(f.size>SCORE_MAX){ toast('הקובץ גדול מדי (עד 15MB)'); return; }
+    const se=((f.name.split('.').pop()||'pdf').toLowerCase().replace(/[^a-z0-9]/g,'')||'pdf').slice(0,8);
+    const path=user.id+'/'+Date.now()+'-s'+Math.random().toString(36).slice(2,8)+'.'+se;
+    b.disabled=true;
+    const up=await sb.storage.from('tunes').upload(path,f,{contentType:f.type||'application/octet-stream',upsert:false});
+    if(up.error){ b.disabled=false; toast('ההעלאה נכשלה'); console.error(up.error); return; }
+    const x=await sb.from('tunes').update({score_path:path,score_name:f.name.slice(0,150)}).eq('id',row.id);
+    if(x.error){ await sb.storage.from('tunes').remove([path]); b.disabled=false; toast('העדכון נכשל'); console.error(x.error); return; }
+    if(row.score_path) await sb.storage.from('tunes').remove([row.score_path]);
+    toast('קובץ התווים נשמר'); after();
+  });
+  const w=document.createElement('span'); w.append(b,inp); return w;
 }
 function transcribeBtn(row){
   return mkBtn('תמללו לתווים','',async b=>{
@@ -1668,7 +1734,7 @@ function renderTunes(){
   if(!allTunes.length){ emptyMsg(box,'עדיין אין ניגונים בספרייה.'); return; }
   if(!rows.length){ emptyMsg(box,'לא נמצאו ניגונים לפי הסינון.'); return; }
   if(q||o||t||p){ const c=document.createElement('p'); c.className='muted'; c.style.margin='0 0 6px'; c.textContent='נמצאו '+rows.length+' ניגונים'; box.appendChild(c); }
-  rows.forEach(row=>{ const d=tuneCard(row,[]); d.querySelector('.acts').append(listenBtn(row,d),transcribeBtn(row)); box.appendChild(d); });
+  rows.forEach(row=>{ const d=tuneCard(row,[]); d.querySelector('.acts').append(listenBtn(row,d),transcribeBtn(row)); if(row.score_path) d.querySelector('.acts').append(scoreBtn(row)); box.appendChild(d); });
 }
 ['#fOwner','#fType','#fPerf'].forEach(i=>$(i).addEventListener('change',renderTunes));
 $('#fText').addEventListener('input',renderTunes);
@@ -1688,7 +1754,7 @@ async function loadMyTunes(){
   if(!r.data.length){ emptyMsg(box,'עדיין לא העלית ניגונים.'); return; }
   r.data.forEach(row=>{
     const d=tuneCard(row,[statusChip(row.status)]); const acts=d.querySelector('.acts');
-    acts.append(listenBtn(row,d));
+    acts.append(listenBtn(row,d)); if(row.score_path) acts.append(scoreBtn(row));
     if(row.status!=='approved'||isAdmin) acts.append(mkBtn('מחיקה','danger',()=>removeTune(row,loadMyTunes)));
     box.appendChild(d);
   });
@@ -1697,7 +1763,7 @@ async function removeTune(row,after){
   if(!confirm('למחוק את "'+row.title+'"?')) return;
   const x=await sb.from('tunes').delete().eq('id',row.id);
   if(x.error){ toast('המחיקה נכשלה'); console.error(x.error); return; }
-  await sb.storage.from('tunes').remove([row.file_path]);
+  await sb.storage.from('tunes').remove(row.score_path?[row.file_path,row.score_path]:[row.file_path]);
   toast('נמחק'); if(after) after();
 }
 function wireTuneUpload(ids,after){
@@ -1708,18 +1774,28 @@ $(ids.send).addEventListener('click',async()=>{
   if(!f){ say(msg,'בחרו קובץ שמע.','error'); return; }
   if(f.size>TUNE_MAX){ say(msg,'הקובץ גדול מדי. המקסימום הוא 30MB.','error'); return; }
   if(f.type && !/^audio\//.test(f.type)){ say(msg,'אפשר להעלות רק קובצי שמע.','error'); return; }
+  const sf=$('#'+ids.pre+'Score').files[0];
+  if(sf && sf.size>SCORE_MAX){ say(msg,'קובץ התווים גדול מדי. המקסימום הוא 15MB.','error'); return; }
+  if(sf && !/\.(pdf|png|jpe?g|webp|mid|midi|xml|musicxml|mxl)$/i.test(sf.name)){ say(msg,'סוג קובץ התווים לא נתמך.','error'); return; }
   const btn=$(ids.send); btn.disabled=true; say(msg,'מעלה...');
   const ext=((f.name.split('.').pop()||'mp3').toLowerCase().replace(/[^a-z0-9]/g,'')||'mp3').slice(0,5);
   const path=user.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
   const up=await sb.storage.from('tunes').upload(path,f,{contentType:f.type||'audio/mpeg',upsert:false});
   if(up.error){ btn.disabled=false; say(msg,'ההעלאה נכשלה. נסו שוב.','error'); console.error(up.error); return; }
+  let scorePath=null;
+  if(sf){
+    const se=((sf.name.split('.').pop()||'pdf').toLowerCase().replace(/[^a-z0-9]/g,'')||'pdf').slice(0,8);
+    scorePath=user.id+'/'+Date.now()+'-s'+Math.random().toString(36).slice(2,8)+'.'+se;
+    const su=await sb.storage.from('tunes').upload(scorePath,sf,{contentType:sf.type||'application/octet-stream',upsert:false});
+    if(su.error){ await sb.storage.from('tunes').remove([path]); btn.disabled=false; say(msg,'העלאת קובץ התווים נכשלה. נסו שוב.','error'); console.error(su.error); return; }
+  }
   const g=k=>$('#'+ids.pre+k).value.trim()||null;
-  const row={title:title,composer:g('Composer'),cat_owner:g('Owner'),cat_type:g('Type'),cat_performer:g('Performer'),tune_year:g('Year'),notes:g('Notes'),file_path:path,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
+  const row={title:title,composer:g('Composer'),cat_owner:g('Owner'),cat_type:g('Type'),cat_performer:g('Performer'),tune_year:g('Year'),notes:g('Notes'),file_path:path,score_path:scorePath,score_name:sf?sf.name.slice(0,150):null,size_bytes:f.size,mime:f.type||null,status:isAdmin?'approved':'pending'};
   if(isAdmin) row.approved_at=new Date().toISOString();
   const ins=await sb.from('tunes').insert(row);
   btn.disabled=false;
-  if(ins.error){ await sb.storage.from('tunes').remove([path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
-  $(ids.title).value=''; $(ids.file).value=''; ['Composer','Year','Notes','Owner','Type','Performer'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
+  if(ins.error){ await sb.storage.from('tunes').remove(scorePath?[path,scorePath]:[path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
+  $(ids.title).value=''; $(ids.file).value=''; $('#'+ids.pre+'Score').value=''; ['Composer','Year','Notes','Owner','Type','Performer'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
   say(msg,isAdmin?'הניגון פורסם בספרייה.':'הניגון נשלח. הוא יופיע בספרייה אחרי אישור המנהלת.','ok');
   after();
 });
@@ -1747,7 +1823,8 @@ async function loadAdminTunes(quiet){
   };
   data.forEach(row=>{
     const d=tuneCard(row,[statusChip(row.status)]); const acts=d.querySelector('.acts');
-    acts.append(listenBtn(row,d));
+    acts.append(listenBtn(row,d)); if(row.score_path) acts.append(scoreBtn(row));
+    acts.append(addScoreBtn(row,refresh));
     if(row.status!=='approved') acts.append(mkBtn('אישור ופרסום','',()=>setSt(row,'approved')));
     if(row.status==='pending') acts.append(mkBtn('דחייה','danger',()=>setSt(row,'rejected')));
     if(row.status==='approved') acts.append(mkBtn('הסרה מהספרייה','',()=>setSt(row,'rejected')));
