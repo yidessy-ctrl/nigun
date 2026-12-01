@@ -379,6 +379,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <label>מחבר / מלחין <input type="text" id="tuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="tuneYear" maxlength="30" placeholder="למשל: 1950"></label>
       <label style="flex-basis:100%">קובץ תווים של הניגון (לא חובה: PDF, תמונה, MusicXML או MIDI, עד 15MB) <input type="file" id="tuneScore" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.xml,.musicxml,.mxl,image/*,application/pdf"></label>
+      <div style="flex-basis:100%"><button type="button" class="small" id="tunePasteBtn">📋 הדבקת תמונה מהלוח</button> <span class="muted" id="tunePasteMsg">או לחצו Ctrl+V אחרי שהעתקתם תמונה</span></div>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="tuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
       <label>קובץ <input type="file" id="tuneFile" accept="audio/*"></label>
       <button class="small" id="tuneSend" type="button">העלאה</button>
@@ -443,6 +444,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;margin-top:26px}
       <label>מחבר / מלחין <input type="text" id="admTuneComposer" maxlength="100"></label>
       <label>שנה <input type="text" id="admTuneYear" maxlength="30" placeholder="למשל: 1950"></label>
       <label style="flex-basis:100%">קובץ תווים של הניגון (לא חובה: PDF, תמונה, MusicXML או MIDI, עד 15MB) <input type="file" id="admTuneScore" accept=".pdf,.png,.jpg,.jpeg,.webp,.mid,.midi,.xml,.musicxml,.mxl,image/*,application/pdf"></label>
+      <div style="flex-basis:100%"><button type="button" class="small" id="admTunePasteBtn">📋 הדבקת תמונה מהלוח</button> <span class="muted" id="admTunePasteMsg">או לחצו Ctrl+V אחרי שהעתקתם תמונה</span></div>
       <label style="flex-basis:100%">פרטים נוספים (מקור, נוסח, עדה, הערות) <textarea id="admTuneNotes" maxlength="1000" rows="3" style="width:100%"></textarea></label>
         <label>קובץ <input type="file" id="admTuneFile" accept="audio/*"></label>
         <button class="small" id="admTuneSend" type="button">העלאה ופרסום</button>
@@ -1766,6 +1768,29 @@ async function removeTune(row,after){
   await sb.storage.from('tunes').remove(row.score_path?[row.file_path,row.score_path]:[row.file_path]);
   toast('נמחק'); if(after) after();
 }
+function setPastedImage(pre,blob){
+  const ext=(blob.type.split('/')[1]||'png').replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'png';
+  const f=new File([blob],'pasted-score-'+Date.now()+'.'+ext,{type:blob.type||'image/png'});
+  const dt=new DataTransfer(); dt.items.add(f); $('#'+pre+'Score').files=dt.files;
+  $('#'+pre+'PasteMsg').textContent='✓ נצמדה תמונה מודבקת ('+(f.size/1024).toFixed(0)+' KB)';
+}
+['tune','admTune'].forEach(pre=>{
+  $('#'+pre+'Score').addEventListener('change',()=>{ $('#'+pre+'PasteMsg').textContent=''; });
+  $('#'+pre+'PasteBtn').addEventListener('click',async()=>{
+    try{
+      const items=await navigator.clipboard.read();
+      for(const it of items){ const t=it.types.find(x=>x.startsWith('image/')); if(t){ setPastedImage(pre,await it.getType(t)); return; } }
+      toast('אין תמונה בלוח. העתיקו תמונה ונסו שוב.');
+    }catch(e){ toast('הדפדפן לא אישר גישה ללוח. אפשר ללחוץ Ctrl+V בתוך הטופס.'); }
+  });
+});
+document.addEventListener('paste',e=>{
+  const pre=currentView==='accountView'?'tune':(currentView==='adminView'&&!$('#tabTun').hidden)?'admTune':null;
+  if(!pre||!e.clipboardData) return;
+  const it=[...e.clipboardData.items].find(x=>x.kind==='file'&&x.type.startsWith('image/'));
+  if(!it) return;
+  e.preventDefault(); setPastedImage(pre,it.getAsFile());
+});
 function wireTuneUpload(ids,after){
 $(ids.send).addEventListener('click',async()=>{
   const msg=$(ids.msg), title=$(ids.title).value.trim(), f=$(ids.file).files[0];
@@ -1795,7 +1820,7 @@ $(ids.send).addEventListener('click',async()=>{
   const ins=await sb.from('tunes').insert(row);
   btn.disabled=false;
   if(ins.error){ await sb.storage.from('tunes').remove(scorePath?[path,scorePath]:[path]); say(msg,'השמירה נכשלה. נסו שוב.','error'); console.error(ins.error); return; }
-  $(ids.title).value=''; $(ids.file).value=''; $('#'+ids.pre+'Score').value=''; ['Composer','Year','Notes','Owner','Type','Performer'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
+  $(ids.title).value=''; $(ids.file).value=''; $('#'+ids.pre+'Score').value=''; $('#'+ids.pre+'PasteMsg').textContent=''; ['Composer','Year','Notes','Owner','Type','Performer'].forEach(k=>{ $('#'+ids.pre+k).value=''; });
   say(msg,isAdmin?'הניגון פורסם בספרייה.':'הניגון נשלח. הוא יופיע בספרייה אחרי אישור המנהלת.','ok');
   after();
 });
